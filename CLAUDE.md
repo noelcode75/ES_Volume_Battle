@@ -16,7 +16,9 @@ Start with `README.md`, then `research_out/volprofile_battle_20261202/RULES.md` 
 
 ## Known traps
 - All ES 1-second data 2020-01..2026-11-11 (09:30-11:10) has been opened; any further test on it is in-sample.
-  ES 1-minute bars 2010-06..2025-12 are opened (A5-A7); **2026 1-minute is sealed** (A5-A7 hold-out never run).
+  ES 1-minute bars 2010-06..2025-12 are opened (A5-A7). **2026 is no longer sealed:** the ONC pilot (2026-12-03,
+  `research_out/overnight_context_20261203/`) opened IBKR 24-h ES 1-minute bars 2024-09..2026-12 (overnight, RTH, 15:00-16:59).
+  Never opened: ES overnight 2010-06..2024-08 (not owned; Databento 24-h 1-minute 2010-26 quoted $21.05).
 - **Look-ahead in level grids:** never size or trim a price-level grid with the session's low/high
   (`floor(day low)`, `day high`): it includes prices after the decision. That leak made A3/version B look profitable
   (+0.65 pt/trade, t 3.2) when the causal rule makes 0.00. Use the range seen so far (`bot/rule.py`) and check any new

@@ -5,6 +5,19 @@ buyers and sellers both arrive in size ("battles"), and what the fight says abou
 Forked 2026-12-02 from `Vertical_3Bag` (study `VPB`, commits replayed with their original dates,
 so the rules-before-results order is preserved). Since 2026-12-03 also a PAPER trading bot (owner's decision), see "Paper bot" below.
 
+## ONC pilot (2026-12-03): overnight (Asia/Europe) context for the US session — NOTHING FLAGGED
+Owner: look at the whole 23-hour day (Asia, Europe) and many data points before deciding in US hours. Rules
+`research_out/overnight_context_20261203/RULES.md` (commit `533dade`, before any analysis), verdict `VERDICT.md` there.
+- Data: IBKR ES 1-minute 24-h bars 2024-09..2026-12 (live gateway, READ-ONLY, clientId 62, `onc/ibkr_fetch.py`),
+  checked bar for bar against the owned Databento bars (451 sessions, 0 missing, 0.17% differ by one tick).
+- 8 fixed rules on 526 sessions, 1 ES, after cost: overnight continuation t 0.61, gap fill -0.69, Europe leads -0.43,
+  overnight-range breakout 0.80, intraday momentum -1.66, 18-feature model (overnight, first 30 min, VIX family, ZN, CL)
+  **-1.94 (worst)**, long overnight 1.26, long across the European open 1.06. Luck bar 1.86; flag needs t >= 2: **0 of 8**.
+  Every rule's worst day breaks the $2,000 limit at 1 ES. Overnight moves barely correlate with the RTH move (|r| <= 0.11).
+- Decision (pre-registered): do not buy the 16-year Databento 24-h data ($21.05). Two years cannot see edges below
+  ~2 pt/trade, so small effects are not ruled out. Greeks/dealer positioning were already NO-GO in Vertical_3Bag R03/R05.
+- Code `onc/pilot.py` (`check`, then `run`; `run` refuses unless the check passed). Data `data/ES_1m_ibkr/` (gitignored).
+
 ## Status (2026-12-03): the battle idea is CLOSED (no edge once the look-ahead is removed)
 | test | period | trades | total $ (1 ES) | max DD $ | pt/trade | t |
 |---|---|---|---|---|---|---|
