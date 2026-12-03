@@ -154,3 +154,42 @@ committed or run; it is dropped after the look-ahead correction in VERDICT.md.)
 - **Reported per threshold and period, risk first:** max drawdown, worst day, years positive, trades/yr, win %,
   pt/trade, t, $/yr per ES contract.
 - Code `vpb/a5_fullday.py --phase dev` then `--phase holdout` (refuses to run twice, reads k* from the dev result).
+
+## Amendment A6 (2026-12-02, before any run): deep funnel on the whole day (procedure-first, as Vertical_3Bag FUNNEL_V2)
+Owner: "it is a deep funneling. Pls do this properly, I want a proper comparison." A5 tested 5 fixed cells; A6 searches
+a full grid and judges the SELECTION PROCEDURE by walk-forward, with the FUNNEL_V2 certification. Same data, sessions,
+causal feature code, cost and sealed hold-out as A5 (development 2010-06 .. 2025-12; 2026 sealed).
+Disclosed: the development sample has been seen through A5's 5 cells (all negative) and, for 09:30-11:10 2020-25, A1-A3.
+- **Battle grid (46,656 cells)** = k {2.5, 3, 4, 5, 6, 8} x window W {15, 30, 60 min} x range R {+-4, +-8, +-12 pts} x
+  level width {0.5, 1, 2 pts} x direction {follow momentum, fade momentum, follow net aggressor at the level (bull-bear
+  over W), fade it} x time of day {10:00-14:50, 10:00-11:55, 12:00-13:25, 13:30-14:50} x stop {4, 6, 8 pts} x target
+  {1, 2, 3} x stop. Decisions every 5 min; levels trimmed to the range so far (causal, as A5/bot). Signal = score >= k
+  and direction != 0. **Fixed bounds: first signal of the day only, 1 ES.** Exit at stop / target (a bar touching both:
+  stop) or the 14:59 close. Cost 0.35 pt round trip. Momentum = sign of the move over W.
+- **Benchmark grid (216 cells, no volume information):** {follow, fade} momentum over W {15, 30, 60} at the first decision
+  of the time-of-day window with momentum != 0, same 4 windows x 9 exit shapes.
+- **Matrix:** P&L per (cell, development day), no-trade days = 0, plus the P&L of the opposite direction at the same
+  moment (for the permutation null). Check: the A5 cells must reproduce `results_a5_dev.json` exactly.
+- **Hard constraints (cell deleted inside a training window):** trades >= 0.3 x days; realized R:R (avg win / |avg loss|)
+  >= 1.15; worst day >= -$2,000. (FUNNEL_V2's -8% NLV drawdown bound has no NLV here; not applied.)
+- **Objective:** daily t over all days in the window including no-trade days, neighbour-smoothed (mean of the cell and its
+  feasible neighbours that differ by one step in one ORDERED dimension: k, W, R, width, stop, target; direction and
+  time of day are categorical and not smoothed; < 2 feasible neighbours -> raw score, flagged).
+- **Procedure P(train) -> cell:** best smoothed score among feasible cells. **Walk-forward:** expanding training window
+  from 2010-06; test folds = half-years 2014H1 .. 2025H2 (24 folds); the concatenated test days are the only P&L quoted.
+  The same procedure is run on the benchmark grid (benchmark procedure).
+- **Gate A (absolute, development walk-forward of the battle procedure):** permutation z >= 3.0 and p <= 0.05 (1,000 runs
+  of the whole walk-forward with each day's direction flipped at random, the same flip for every cell that day);
+  PBO (CSCV, 16 blocks, 12,870 splits) <= 0.50; deflated-Sharpe p <= 0.05 for the procedure's final cell (bar measured:
+  1,000 day-resamples of the demeaned matrix, max daily Sharpe over feasible cells); folds positive >= 70%; worst day
+  >= -$2,000; realized R:R >= 1.15.
+- **Gate B (tail):** walk-forward max drawdown no deeper than the benchmark procedure's.
+- **Gate C (beats the benchmark):** paired day bootstrap (10,000) P(battle > benchmark) >= 0.90 AND mean daily improvement
+  >= max(10% of |benchmark daily mean|, $2/day).
+- **Gate D (hold-out veto, opened ONLY if A-C pass, after the verdict is written in VERDICT.md):** the procedure run on all
+  development picks one cell; reject if its 2026 mean per trade is below 0 by more than 1 SE.
+- **Reported, decides nothing:** per fold and per year; volatility regime (tercile of the trailing 20-day mean daily
+  range, causal); per-dimension marginals (best and median smoothed score for each value); the A5 k-ladder inside the
+  grid; top cells by full-development score with their neighbours.
+- Code `vpb/a6_funnel.py` (`build`, `develop`, `holdout`); the holdout step refuses unless `results_a6_dev.json` exists
+  with all of Gates A-C passed, and refuses to run twice.
