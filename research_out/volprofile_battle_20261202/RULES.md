@@ -122,3 +122,35 @@ Owner: tune on a few years, then apply to years not used for tuning.
   momentum over W} x 12 shapes x W at every decision.
 - **Reported:** fixed cell tuned on 2020-22 applied to 2023-24 and 2025-26; out-of-sample results
   of the top-20 tuning cells. This is the first and only opening of the ES 2025-26 sessions.
+
+## Amendment A5 (2026-12-02, before any run): whole-day battle, tighter thresholds, 1-minute bars (ES)
+Owner: drop the 09:45-11:05 restriction, monitor the whole day, keep one trade a day, report tighter battle
+thresholds side by side; hold back all of 2026; free data only. (Draft A4, a forward test of version B, was never
+committed or run; it is dropped after the look-ahead correction in VERDICT.md.)
+- **Data (owned, free):** Databento ES.v.0 1-minute OHLCV 08:00-14:59 ET,
+  `/srv/ticks2tb/databento/converted_futures_bars_btc_ticks__Databento/bars/ES`, 2010-06-07 .. 2026-11-10.
+  NYSE trading days only (exchange_calendars XNYS); sessions with fewer than 300 bars in 09:30-14:59 are skipped.
+  **Development = 2010-06 .. 2025-12. Held back = 2026-01-01 .. 2026-11-10, run ONCE after the development result
+  is written.** Caveat: the 2026 09:30-11:10 window was opened before (1-second data, A3); 10:00-11:10 decisions
+  in 2026 are therefore not fully unseen. Reported, not corrected.
+- **Rule (causal: only bars that have closed at the decision):** bars from 09:30. Side of a bar = sign of its close
+  minus the previous bar's close (the 09:29 bar for the first), carried when unchanged. Each bar's volume spread
+  evenly over its 0.25-pt ticks into 1-pt levels and 5-minute bins. Decisions every 5 min from 10:00 to 14:50 ET.
+  At decision t: P = close of the last closed bar; candidate levels = centres within 8 pts of P, trimmed to the range
+  seen so far (floor(low so far) - 2 .. high so far, exactly as `bot/rule.py`); over the last 30 minutes,
+  score = max over candidates of min(bull / mean bull, bear / mean bear); momentum = sign(P - close of the last
+  bar ending at or before t - 30 min). Signal when score >= k and momentum != 0: follow momentum.
+- **Thresholds k in {3, 4, 5, 6, 8}**, each its own rule: first signal of the day only, entry at P, stop 6 /
+  target 12 pts (a bar touching both: stop), else exit at the close of the 14:59 bar. Cost 0.35 pt round trip.
+- **Benchmarks (development):** (a) random direction at the same entry moments, same exits, 2,000 draws ->
+  luck bar = 95th percentile of the max t over the 5 thresholds; (b) momentum at a random decision time of the day
+  (one trade a day), 2,000 draws -> does the battle timing add anything.
+- **Measurement check (report only):** on development sessions 2020-2025, 10:00-11:05 decisions, how often the
+  1-minute score agrees with the 1-second score (`bot/rule.py`) on "score >= k".
+- **Deciding test:** k* = the threshold with the highest development t (per-trade mean / SE). PASS only if
+  (1) development t of k* > the random-direction luck bar, AND (2) 2026 mean of k* > 0 after cost with t >= 2.0,
+  AND (3) 2026 mean of k* > 0 at cost + 0.5 pt (slippage stress). Otherwise NO-GO. The other thresholds in 2026 are
+  reported and decide nothing.
+- **Reported per threshold and period, risk first:** max drawdown, worst day, years positive, trades/yr, win %,
+  pt/trade, t, $/yr per ES contract.
+- Code `vpb/a5_fullday.py --phase dev` then `--phase holdout` (refuses to run twice, reads k* from the dev result).
