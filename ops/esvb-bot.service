@@ -1,0 +1,16 @@
+[Unit]
+Description=ES battle bot (version B, causal): PAPER orders, 1 ES, IBKR port 7497, clientId 61, orderRef ESVB
+After=network-online.target
+StartLimitIntervalSec=3600
+StartLimitBurst=4
+
+[Service]
+Type=simple
+User=noel
+WorkingDirectory=/home/noel/repos/ES_Volume_Battle
+Environment=ESVB_ALLOW_PAPER_ORDERS=yes
+ExecStart=/home/noel/repos/ES_Volume_Battle/.venv/bin/python -m bot.run --orders --qty 1 --max-loss 2000 --funds-floor 100000
+Restart=on-failure
+RestartSec=20
+RestartPreventExitStatus=3 4 5 6 7 8
+Nice=5

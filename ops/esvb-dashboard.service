@@ -1,0 +1,16 @@
+[Unit]
+Description=ES battle bot dashboard (read-only, Tailscale-only, port 8804)
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=noel
+WorkingDirectory=/home/noel/repos/ES_Volume_Battle
+ExecStart=/home/noel/repos/ES_Volume_Battle/.venv/bin/python -m bot.dash
+Restart=always
+RestartSec=10
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

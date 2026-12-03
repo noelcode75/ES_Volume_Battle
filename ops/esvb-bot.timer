@@ -1,0 +1,12 @@
+[Unit]
+Description=Start the ES battle bot on weekdays 09:20 ET (re-checked every 10 min until 11:00 after a reboot; holidays are skipped by the bot)
+
+[Timer]
+OnCalendar=Mon..Fri 09:20 America/New_York
+OnCalendar=Mon..Fri 09:30..59/10 America/New_York
+OnCalendar=Mon..Fri 10:00..59/10 America/New_York
+OnCalendar=Mon..Fri 11:00 America/New_York
+Persistent=false
+
+[Install]
+WantedBy=timers.target

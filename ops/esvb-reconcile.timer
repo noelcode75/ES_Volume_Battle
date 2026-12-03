@@ -1,0 +1,11 @@
+[Unit]
+Description=ES battle bot Databento reconciliation, weekdays 11:30 ET with retries 12:30 and 17:30
+
+[Timer]
+OnCalendar=Mon..Fri 11:30 America/New_York
+OnCalendar=Mon..Fri 12:30 America/New_York
+OnCalendar=Mon..Fri 17:30 America/New_York
+Persistent=true
+
+[Install]
+WantedBy=timers.target

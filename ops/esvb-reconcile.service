@@ -1,0 +1,10 @@
+[Unit]
+Description=ES battle bot: pull today's Databento ES 1s bars (~$0.02) and replay the rule on them (report only, no broker)
+
+[Service]
+Type=oneshot
+User=noel
+WorkingDirectory=/home/noel/repos/ES_Volume_Battle
+ExecStart=/home/noel/repos/ES_Volume_Battle/.venv/bin/python -m bot.reconcile
+SuccessExitStatus=75
+Nice=10

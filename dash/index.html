@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ES Battle Bot</title>
+<style>
+:root{--bg:#0f1420;--panel:#161d2e;--line:#27314a;--fg:#d6dcea;--mut:#8591ad;--acc:#4da3ff;--ok:#3ecf8e;--bad:#ff5d73;--warn:#ffb020}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif}
+header{display:flex;gap:6px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;z-index:20}
+header h1{font-size:15px;margin:0 10px 0 0}
+.tab{padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--fg);cursor:pointer;font:inherit}
+.tab.on{background:var(--acc);color:#04101f;border-color:var(--acc)}
+.badge{margin-left:auto;padding:3px 10px;border-radius:10px;font-size:12px;background:#2a3350;color:var(--mut)}
+.badge.ok{background:#16382c;color:var(--ok)}.badge.bad{background:#40202a;color:var(--bad)}.badge.warn{background:#3d3115;color:var(--warn)}
+main{max-width:1100px;margin:0 auto;padding:10px 12px 40px}
+.view{display:none}.view.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0 0 10px}
+.card h2{font-size:13px;margin:0 0 8px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.tile .k{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}.tile .v{font-size:20px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+.tile .s{font-size:11px;color:var(--mut)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{padding:5px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th{color:var(--mut);font-weight:600;font-size:12px}
+td:first-child,th:first-child{text-align:left}
+.up{color:var(--ok)}.dn{color:var(--bad)}.mut{color:var(--mut)}.warn{color:var(--warn)}
+.legend{display:flex;gap:12px;font-size:12px;color:var(--mut);flex-wrap:wrap;margin:0 0 6px}.legend i{display:inline-block;width:12px;height:3px;margin-right:4px;vertical-align:middle}
+select{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:4px 7px;font:inherit}
+.note{font-size:12px;margin-top:8px}
+@media (max-width:700px){header h1{display:none}.tab{padding:6px 9px;font-size:13px}main{padding:8px 6px 40px}td,th{padding:5px 6px}.tile .v{font-size:17px}}
+</style></head><body>
+<header><h1>ES Battle Bot</h1>
+<button class="tab on" data-v="today">Today</button><button class="tab" data-v="record">Forward record</button>
+<button class="tab" data-v="bt">Backtest</button><button class="tab" data-v="sys">System</button>
+<span class="badge" id="mode">…</span></header>
+<main>
+<div id="v-today" class="view on">
+ <div class="tiles" id="tiles"></div>
+ <div class="card"><h2>Session 09:30–11:10 ET <select id="day" style="margin-left:8px"></select></h2>
+  <div class="legend"><span>ES 1-minute candles</span><span><i style="background:#ffb020"></i>battle level</span><span><i style="background:#d6dcea"></i>entry</span><span><i style="background:#ff5d73"></i>stop</span><span><i style="background:#3ecf8e"></i>target</span><span>▲▼ signal · ● fills</span></div>
+  <div id="chart" style="height:380px"></div>
+  <div class="mut note">Rule: every 5 minutes from 09:45, find the 1-point level within 8 points of price where both buyers and sellers traded at least 3× the average level over the last 30 minutes. If one exists and price moved over those 30 minutes, follow that move: 1 ES, stop 6, target 12, out at 11:10. First signal of the day only.</div></div>
+ <div class="card"><h2>Decisions (every 5 minutes)</h2><div class="scroll"><table id="dec"></table></div></div>
+ <div class="card"><h2>Orders, fills and messages</h2><div class="scroll"><table id="ev"></table></div></div>
+</div>
+<div id="v-record" class="view">
+ <div class="tiles" id="rtiles"></div>
+ <div class="card"><h2>Cumulative P&amp;L since the bot started (1 ES)</h2>
+  <div class="legend"><span><i style="background:#3ecf8e"></i>paper account (real fills, after commission)</span><span><i style="background:#4da3ff"></i>rule on the bot's bars (0.35 pt cost)</span><span><i style="background:#ffb020"></i>rule on Databento bars (the backtest's data)</span></div><div id="rchart" style="height:240px"></div></div>
+ <div class="card"><h2>Daily P&amp;L</h2><div class="legend"><span><i style="background:#3ecf8e"></i>win day</span><span><i style="background:#ff5d73"></i>loss day</span><span class="mut">paper account where orders were on, else the rule</span></div><div id="dchart" style="height:200px"></div></div>
+ <div class="card"><h2>Sessions</h2><div class="scroll"><table id="led"></table></div></div>
+</div>
+<div id="v-bt" class="view">
+ <div class="card" style="border-color:#5a4417"><h2 class="warn">Read first</h2><div id="btwarn"></div></div>
+ <div class="card"><h2>Sessions downloaded 2026-12-02, never used in research (2026-11-12 … 12-02)</h2><div class="tiles" id="ftiles"></div><div class="scroll"><table id="ftab"></table></div><div class="mut note" id="fnote"></div></div>
+ <div class="card"><h2>Backtest 2020-01 … 2026-11-11 · 1 ES · 0.35 pt cost per round trip</h2><div class="scroll"><table id="btt"></table></div></div>
+ <div class="card"><h2>Equity curve (cumulative $, 1 ES)</h2><div class="legend"><span><i style="background:#4da3ff"></i>bot rule (no look-ahead)</span><span><i style="background:#6b7694"></i>as first tested (used the session's later range: not tradable)</span></div><div id="btchart" style="height:260px"></div></div>
+ <div class="card"><h2>By year</h2><div class="scroll"><table id="bty"></table></div></div>
+</div>
+<div id="v-sys" class="view">
+ <div class="card"><h2>Gateway</h2><div id="gw" class="mut">…</div></div>
+ <div class="card"><h2>Bot process</h2><div id="proc" class="mut">…</div></div>
+ <div class="card"><h2>How it runs</h2><div class="mut">systemd timer <b>esvb-bot</b> starts the bot on NYSE trading days at 09:20 ET (re-checked every 10 minutes until 11:00 after a reboot); it trades the IBKR <b>paper</b> account only (port 7497, clientId 61, orderRef ESVB). After an entry, the stop, the target and an 11:10 time exit wait at IBKR as one OCA group, so the position is protected even if the bot stops. <b>esvb-reconcile</b> pulls the day's Databento bars from 11:30 ET and fills the Databento columns. Emergency stop: create the file <code>KILL</code> in /home/noel/repos/ES_Volume_Battle (flattens and halts).</div></div>
+</div>
+</main>
+<script src="/static/vendor/lightweight-charts.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const TH={layout:{background:{color:'#161d2e'},textColor:'#8591ad'},grid:{vertLines:{color:'#1f2740'},horzLines:{color:'#1f2740'}},timeScale:{timeVisible:true,secondsVisible:false,borderColor:'#27314a'},rightPriceScale:{borderColor:'#27314a'}};
+const usd=(v,sign=true)=>v==null||v===''||isNaN(v)?'–':(sign&&v>0?'+':'')+(v<0?'−':'')+'$'+Math.abs(Math.round(v)).toLocaleString('en-US');
+const pt=v=>v==null||v===''||isNaN(v)?'–':(v>0?'+':'')+(+v).toFixed(2);
+const cls=v=>v>0?'up':v<0?'dn':'';
+const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const tile=(k,v,s='',c='')=>`<div class="tile"><div class="k">${k}</div><div class="v ${c}">${v}</div><div class="s">${s}</div></div>`;
+const side=x=>+x>0?'LONG':+x<0?'SHORT':'–';
+let ch,cS,pls=[],rch,rR,rP,rD,dch,dS,bch,bB,bT,curDay=null;
+function charts(){
+ ch=LightweightCharts.createChart($('#chart'),{...TH,autoSize:true});
+ cS=ch.addCandlestickSeries({upColor:'#3ecf8e',downColor:'#ff5d73',borderVisible:false,wickUpColor:'#3ecf8e',wickDownColor:'#ff5d73'});
+ rch=LightweightCharts.createChart($('#rchart'),{...TH,autoSize:true,timeScale:{borderColor:'#27314a'}});
+ const L=(c,col,w=2)=>c.addLineSeries({color:col,lineWidth:w,priceLineVisible:false,lastValueVisible:false});
+ rP=L(rch,'#3ecf8e');rR=L(rch,'#4da3ff');rD=L(rch,'#ffb020',1);
+ dch=LightweightCharts.createChart($('#dchart'),{...TH,autoSize:true,timeScale:{borderColor:'#27314a'}});dS=dch.addHistogramSeries({priceFormat:{type:'price',precision:0,minMove:1}});
+ bch=LightweightCharts.createChart($('#btchart'),{...TH,autoSize:true,timeScale:{borderColor:'#27314a'}});bT=L(bch,'#6b7694',1);bB=L(bch,'#4da3ff');
+}
+function evText(e){
+ switch(e.type){
+  case 'start':return `Started on ${e.contract}. Orders ${e.orders?'ON (paper, '+e.qty+' ES)':'off (shadow)'}${e.late_start?' · LATE START: decisions already past are replayed, not traded':''}`;
+  case 'contract':return `Contract ${e.chosen} (previous-session volume ${esc(JSON.stringify(e.prev_volume))})`;
+  case 'backfill':return `Filled the gap from IBKR history: ${e.ticks.toLocaleString('en-US')} trades`;
+  case 'funds':return `Funds check: ${e.ok?'OK':'REFUSED'} · ${e.msg}`;
+  case 'order':return `Order sent: ${e.action} ${e.qty} ES (${e.kind}${e.why?': '+e.why:''})`;
+  case 'fill':return `Fill (${e.kind}): ${e.filled??''}${e.wanted?'/'+e.wanted:''} at ${e.avg} · ${e.status}`;
+  case 'bracket':return `At IBKR: stop ${e.stop} · target ${e.target} · time exit 11:10 (one OCA group)`;
+  case 'order_skipped':return `Order skipped: ${e.why}`;
+  case 'session':return `Session closed: rule ${usd(+e.rule_usd)}${e.orders==true||e.orders==='True'?` · paper ${usd(+e.real_net_usd)} after commission`:''}${e.complete?'':' (incomplete session)'}`;
+  default:return Object.entries(e).filter(([k])=>!['ts','type','clock'].includes(k)).map(([k,v])=>`${k}=${typeof v==='object'?JSON.stringify(v):v}`).join(' · ');
+ }}
+async function today(){
+ const [st,r]=await Promise.all([fetch('/api/state').then(x=>x.json()),fetch('/api/day'+(curDay?'?date='+curDay:'')).then(x=>x.json())]);
+ const s=st.state||{};const fresh=s.age_sec!=null&&s.age_sec<20&&!s.session_over;
+ const b=$('#mode');
+ if(fresh){b.textContent=(s.orders?'PAPER orders ON':'shadow, no orders')+' · running';b.className='badge '+(s.halted?'bad':s.orders?'ok':'warn')}
+ else{b.textContent='not running';b.className='badge'}
+ if($('#day').options.length!==r.dates.length){$('#day').innerHTML=r.dates.slice().reverse().map(d=>`<option>${d}</option>`).join('');if(r.date)$('#day').value=r.date}
+ const live=r.date===s.date;let h='';
+ const sg=s.signal;
+ if(live){
+  h+=tile('Contract',esc(s.contract||'–'),`${s.bars||0} one-second bars · ${s.decisions||0}/18 decisions`);
+  h+=tile('Signal today',sg?side(sg.signal):'none yet',sg?`${String(sg.time).slice(0,5)} · score ${(+sg.score).toFixed(2)} · level ${sg.level}${sg.live?'':' · MISSED (late)'}`:'first signal of the day only',sg?(sg.signal>0?'up':'dn'):'');
+  if(s.orders){h+=tile('Paper position',(s.position||0)+' ES',s.entry_px?`entry ${s.entry_px}`:(s.halted?'HALTED: '+esc(s.halted):'flat'),s.position>0?'up':s.position<0?'dn':'');
+   h+=tile('Paper P&L today',usd(s.mark_usd),'real fills, before commission',cls(s.mark_usd))}
+  h+=tile('ES last',s.last?(+s.last).toFixed(2):'–',s.connected?'IBKR connected':'IBKR not connected',s.connected?'':'dn');
+ } else {
+  const ld=(await (await fetch('/api/ledger')).json()).rows.find(x=>x.date===r.date)||{};
+  h+=tile('Session',r.date||'none yet',ld.contract||'');
+  h+=tile('Signal',ld.signal_time?side(ld.side):'none',ld.signal_time?`${ld.signal_time} · score ${ld.score}`:'',cls(+ld.side));
+  h+=tile('Rule result',ld.signal_time?usd(+ld.rule_usd):'–',ld.rule_exit?`${ld.rule_exit} at ${ld.rule_exit_time}`:'',cls(+ld.rule_usd));
+  if(ld.orders==='True')h+=tile('Paper result',usd(+ld.real_net_usd),ld.real_exit_reason?`${ld.real_exit_reason} · comm ${usd(+ld.commission,false)}`:'',cls(+ld.real_net_usd));
+ }
+ $('#tiles').innerHTML=h;
+ cS.setData(r.candles||[]);
+ pls.forEach(p=>cS.removePriceLine(p));pls=[];const Ln=r.lines||{};
+ const pl=(price,color,title,style=0)=>{if(price!=null&&price!=='')pls.push(cS.createPriceLine({price:+price,color,lineWidth:1,lineStyle:style,axisLabelVisible:true,title}))};
+ pl(Ln.level,'#ffb020','battle',2);pl(Ln.rule_entry,'#d6dcea','entry');pl(Ln.stop??Ln.rule_stop,'#ff5d73','stop');pl(Ln.target??Ln.rule_target,'#3ecf8e','target');
+ cS.setMarkers((r.markers||[]).sort((a,b)=>a.time-b.time).map(m=>m.kind==='signal'?{time:m.time,position:m.side>0?'belowBar':'aboveBar',color:m.side>0?'#3ecf8e':'#ff5d73',shape:m.side>0?'arrowUp':'arrowDown',text:(m.side>0?'long ':'short ')+m.px+(m.live?'':' (missed)')}:{time:m.time,position:'inBar',color:'#d6dcea',shape:'circle',text:m.kind+' '+m.px}));
+ if(today.fit!==r.date){ch.timeScale().fitContent();today.fit=r.date}
+ const d=(r.decisions||[]);
+ $('#dec').innerHTML='<tr><th>Time</th><th>Price</th><th>30-min move</th><th>Battle score</th><th>Level</th><th style="text-align:left">Result</th></tr>'+(d.length?d.map(e=>{const res=e.day_signal?(e.live?`<b class="${e.signal>0?'up':'dn'}">SIGNAL ${side(e.signal)}</b>`:'<b class="warn">signal MISSED (bot started late)</b>'):e.signal?'<span class="mut">signal, but the day already had one</span>':e.score==null?'<span class="mut">window not full yet</span>':'<span class="mut">no signal</span>';return `<tr><td>${String(e.time).slice(0,5)}</td><td>${e.price??'–'}</td><td class="${cls(e.mom)}">${e.mom>0?'up':e.mom<0?'down':'flat'}</td><td class="${e.score>=3?'warn':''}">${e.score==null?'–':(+e.score).toFixed(2)}</td><td>${e.level??'–'}</td><td style="text-align:left">${res}${e.live?'':' <span class="mut">(replayed)</span>'}</td></tr>`}).join(''):'<tr><td colspan=6 class="mut">No decisions yet. The first is at 09:45 ET; the first that can trade is 10:05.</td></tr>');
+ const ev=(r.events||[]).slice().reverse();
+ $('#ev').innerHTML='<tr><th>Time ET</th><th style="text-align:left">Event</th></tr>'+(ev.length?ev.map(e=>`<tr><td>${e.clock}</td><td style="text-align:left;white-space:normal" class="${['halt','manual_action','standdown','fatal','exception','stale_position'].includes(e.type)?'dn':['order','fill','bracket'].includes(e.type)?'up':['ib_error','disconnected','order_skipped'].includes(e.type)?'warn':''}">${esc(evText(e))}</td></tr>`).join(''):'<tr><td colspan=2 class="mut">No session recorded yet. The bot starts on trading days at 09:20 ET.</td></tr>');
+}
+async function record(){
+ const r=await (await fetch('/api/ledger')).json();const rows=r.rows||[];const last=rows[rows.length-1]||{};
+ const paper=x=>x.orders==='True'&&x.real_net_usd!=='';
+ const dv=x=>paper(x)?+x.real_net_usd:+x.rule_usd||0;
+ const d=rows.map(dv),w=d.filter(v=>v>0).length,l=d.filter(v=>v<0).length;
+ let cum=0,peak=0,dd=0;d.forEach(v=>{cum+=v;peak=Math.max(peak,cum);dd=Math.min(dd,cum-peak)});
+ $('#rtiles').innerHTML=tile('Sessions',`${rows.length}`,`${r.complete_sessions} complete`)+tile('Paper P&L',usd(last.cum_paper),'real fills after commission',cls(last.cum_paper))+tile('Rule P&L',usd(last.cum_rule),"bot's bars, 0.35 pt cost",cls(last.cum_rule))+tile('Rule on Databento',usd(last.cum_db),'the backtest data',cls(last.cum_db))+tile('Max drawdown',usd(dd),'from the start')+tile('Win / loss days',`${w} / ${l}`,`${rows.length-w-l} no trade`)+tile('Best / worst day',d.length?`${usd(Math.max(...d))} / ${usd(Math.min(...d))}`:'–','');
+ rP.setData(rows.filter(paper).map(x=>({time:x.date,value:x.cum_paper})));rR.setData(rows.map(x=>({time:x.date,value:x.cum_rule})));rD.setData(rows.filter(x=>x.db_usd!=='').map(x=>({time:x.date,value:x.cum_db})));rch.timeScale().fitContent();
+ dS.setData(rows.map(x=>({time:x.date,value:dv(x),color:dv(x)>0?'#3ecf8e':dv(x)<0?'#ff5d73':'#6b7694'})));dch.timeScale().fitContent();
+ $('#led').innerHTML='<tr><th>Date</th><th>Signal</th><th>Rule</th><th>Paper</th><th>Exit</th><th>Entry slip</th><th>Databento rule</th><th>Bars vs Databento</th></tr>'+(rows.length?rows.slice().reverse().map(x=>{const note=[x.complete==='True'?'':'incomplete',x.late_start==='True'?'late start':'',+x.data_gaps?'data gap':'',x.missed==='True'?'signal missed':'',x.halted?'halted: '+x.halted:'',+x.exit_code?'exit code '+x.exit_code:''].filter(Boolean).join(', ');
+  return `<tr><td>${x.date}${note?`<div class="warn" style="font-size:11px">${esc(note)}</div>`:''}</td><td>${x.signal_time?`${side(x.side)} ${x.signal_time}`:'none'}</td><td class="${cls(+x.rule_usd)}">${x.signal_time?usd(+x.rule_usd):'–'}</td><td class="${cls(+x.real_net_usd)}">${paper(x)?usd(+x.real_net_usd):'–'}</td><td>${x.real_exit_reason||x.rule_exit||'–'}</td><td>${x.slip_entry_pt!==''&&x.slip_entry_pt!=null?pt(-x.slip_entry_pt)+' pt':'–'}</td><td class="${cls(+x.db_usd)}">${x.db_usd===''||x.db_usd==null?'<span class="mut">pending</span>':(x.db_signal_time?`${side(x.db_side)} ${x.db_signal_time} ${usd(+x.db_usd)}`:'none')}${x.db_same_trade==='False'?' <span class="warn">≠ bot</span>':''}</td><td>${x.db_vol_ratio?`vol ${(100*x.db_vol_ratio).toFixed(1)}% · close ${x.db_close_match_pct}%`:'–'}</td></tr>`}).join(''):'<tr><td colspan=8 class="mut">No sessions yet. The first paper session is the next NYSE trading day.</td></tr>');
+}
+async function bt(){
+ const r=await (await fetch('/api/backtest')).json();if(r.missing){$('#btt').innerHTML=`<tr><td class="mut">${esc(r.missing)}</td></tr>`;return}
+ $('#btwarn').innerHTML=`The rule first tested (+0.65 pt a trade, 2020-26) placed its price levels using the session's <b>later</b> low and high, which a live bot cannot know. That version is shown in grey only for comparison. The bot trades the same rule using only the range seen so far: over 2020-26 it earned <b>${pt(r.bot.full.avg_pt)} pt a trade</b> (t ${r.bot.full.t_stat}), i.e. no edge. The two versions take the same trade on ${r.agree_pct}% of sessions. This paper run is a forward record, not an expected profit.`;
+ const F=r.fresh||{};const fb=F.bot;
+ $('#ftiles').innerHTML=fb?tile('Trades',fb.trades,`${fb.sessions} sessions`)+tile('Net P&L',usd(fb.net),'1 ES after cost',cls(fb.net))+tile('Win rate',fb.win_rate+'%',`avg win ${usd(fb.avg_win)} · loss ${usd(fb.avg_loss)}`)+tile('Max drawdown',usd(fb.max_dd),''):'';
+ $('#ftab').innerHTML='<tr><th>Date</th><th>Signal</th><th>Entry</th><th>Score</th><th>Exit</th><th>P&amp;L</th><th>As first tested</th></tr>'+(F.trades||[]).map(t=>{const b=t.bot,o=t.test;return `<tr><td>${t.date}</td><td class="${b?cls(b.side):''}">${b?side(b.side)+' '+b.time:'none'}</td><td>${b?b.entry:'–'}</td><td>${b?b.score:'–'}</td><td>${b?b.exit+' '+b.exit_time.slice(0,5):'–'}</td><td class="${b?cls(b.pnl_pt):''}">${b?usd(b.pnl_pt*50):'–'}</td><td class="mut">${o?`${side(o.side)} ${o.time} ${usd(o.pnl_pt*50)}`:'none'}</td></tr>`}).join('');
+ $('#fnote').textContent=F.note||'';
+ const cols=[['y2020_22','2020–22'],['y2023_26','2023–26'],['full','2020–26']];
+ const B=r.bot,T=r.test;
+ const rowsDef=[['Net P&L',b=>usd(b.net)],['Per year',b=>usd(b.per_year)],['Pts per trade',b=>pt(b.avg_pt)],['t-statistic',b=>b.t_stat],['Max drawdown',b=>usd(b.max_dd)],['Worst / best day',b=>usd(b.worst_day)+' / '+usd(b.best_day)],['Trades',b=>b.trades.toLocaleString('en-US')+` (${b.trades_per_year}/yr)`],['Win rate',b=>b.win_rate+'%'],['Avg win / loss',b=>usd(b.avg_win)+' / '+usd(b.avg_loss)],['Profit factor',b=>b.profit_factor],['Long / short net',b=>usd(b.long_net)+' / '+usd(b.short_net)],['Years positive',b=>b.years_positive]];
+ $('#btt').innerHTML='<tr><th></th>'+cols.map(c=>`<th>Bot rule ${c[1]}</th>`).join('')+'<th class="mut">As first tested 2020–26</th></tr>'+rowsDef.map(([n,f])=>`<tr><td>${n}</td>${cols.map(c=>`<td>${f(B[c[0]])}</td>`).join('')}<td class="mut">${f(T.full)}</td></tr>`).join('');
+ bB.setData(r.equity.map(e=>({time:e.date,value:e.bot})));bT.setData(r.equity.map(e=>({time:e.date,value:e.test})));bch.timeScale().fitContent();
+ $('#bty').innerHTML='<tr><th>Year</th><th>Bot rule</th><th>Trades</th><th>Win rate</th><th>Max drawdown</th><th class="mut">As first tested</th></tr>'+r.yearly.map(y=>`<tr><td>${y.year}</td><td class="${cls(y.pnl)}">${usd(y.pnl)}</td><td>${y.trades}</td><td>${y['win%']}%</td><td>${usd(y.maxDD)}</td><td class="mut">${usd(y.test_pnl)}</td></tr>`).join('');
+}
+async function sys(){
+ const r=await (await fetch('/api/state')).json();const s=r.state||{};
+ $('#gw').innerHTML=`<div>IB Gateway paper (port 7497): <b class="${r.gateway.paper_7497?'up':'dn'}">${r.gateway.paper_7497?'listening':'down'}</b></div><div class="mut">IB Gateway live (port 7496): ${r.gateway.live_7496?'listening':'down'} (never used by this bot)</div>`;
+ $('#proc').innerHTML=(s.updated?`<div>Last heartbeat ${Math.round(s.age_sec)} s ago · IBKR connected: ${s.connected} · session ${esc(s.date||'')} · ${s.ticks?.toLocaleString?.('en-US')??0} trades received</div><div>IBKR errors: ${esc(JSON.stringify(s.ib_errors||{}))}</div>`:'<div>No state file yet.</div>')+`<div>Next bot start: ${esc(r.timers.bot)} · next Databento check: ${esc(r.timers.reconcile)}</div><div>KILL file: <b class="${r.kill_file?'dn':''}">${r.kill_file?'PRESENT (bot will flatten and halt)':'absent'}</b></div>`;
+}
+const LOAD={today,record,bt,sys};let cur='today';
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{cur=b.dataset.v;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+cur));LOAD[cur]().catch(console.error)});
+$('#day').onchange=()=>{curDay=$('#day').value;today.fit=null;today()};
+charts();today().catch(console.error);
+setInterval(()=>{if(cur==='today'||cur==='sys')LOAD[cur]().catch(()=>{})},5000);
+</script></body></html>
