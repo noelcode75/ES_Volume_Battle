@@ -1,14 +1,17 @@
-"""PAPER broker for the ES battle bot. Guest on the shared paper account (other bots have priority):
+"""PAPER broker for the ES G6B bot (0DTE Straddle Gamma-Squeeze + Developing VWAP Trail).
+Guest on the shared paper account DUP849242 (other bots have priority):
 - every order carries orderRef 'ESVB'; only our own orders and fills are ever read or touched; never reqGlobalCancel;
-- our position = signed sum of today's fills of ESVB orders on our contract (survives a restart: IBKR returns
-  today's executions on connect), cross-checked against position.json;
-- entry = market order; once filled, ONE OCA group placed at IBKR: stop (entry -/+ 6), target (entry +/- 12) and a
-  market order that only becomes active at 11:10:00 ET (goodAfterTime). Whichever fills first cancels the others,
-  so the position is protected and closed on time even if this process dies;
-- entries refused unless the paper account keeps at least `funds_floor` of AvailableFunds after the initial
-  margin of the order (what-if) - the other bots' room. Exits are never refused.
+- our position = signed sum of today's fills of ESVB orders on our contract (survives a restart), cross-checked
+  against position.json;
+- entry = market order (1 ES); once filled, ONE server-side OCA group placed at IBKR:
+  (1) hard disaster StopOrder at entry -/+ stop_pts (capped at 32.0 pt = $1,600), and
+  (2) time-exit MarketOrder active at 15:00:00 ET (goodAfterTime in UTC);
+- developing RTH VWAP trailing exits (every 15 min) call `flatten("vwap_trail")`, which cancels the resting OCA
+  orders first and closes the position cleanly at market;
+- entries refused unless the paper account keeps at least `funds_floor` ($100,000) of AvailableFunds after initial margin.
 """
 from __future__ import annotations
+
 import asyncio
 import json
 import logging
@@ -21,7 +24,7 @@ TICK = 0.25
 
 
 def rtick(x: float) -> float:
-    return round(round(x / TICK) * TICK, 2)
+    return round(round(float(x) / TICK) * TICK, 2)
 
 
 class Broker:
@@ -31,6 +34,8 @@ class Broker:
         self.account = None
         self.halted: str | None = None
         self.entry_px: float | None = None
+        self.stop_px: float | None = None
+        self.stop_pts: float | None = None
         self.exit_px: float | None = None
         self.exit_reason: str | None = None
         self.oca: str | None = None
@@ -40,7 +45,6 @@ class Broker:
         if self.j:
             self.j.log(t, **kw)
 
-    # ------------------------------------------------------------------ startup
     async def verify_account(self):
         accts = list(self.ib.managedAccounts())
         if not accts or not all(a.startswith(("DU", "DF", "DI")) for a in accts):
@@ -68,13 +72,24 @@ class Broker:
         return [t for t in self.ib.openTrades() if (t.order.orderRef or "") == REF]
 
     def broker_position(self):
-        """IBKR's position on our contract (all clients). Only for a cross-check log line: no other bot trades ES."""
         return int(sum(p.position for p in self.ib.positions() if p.contract.conId == self.con.conId))
 
     def save(self, **extra):
-        st = dict(date=self.date, conId=self.con.conId, localSymbol=self.con.localSymbol, position=self.position(),
-                  entry_px=self.entry_px, oca=self.oca, **extra)
-        tmp = self.path.with_suffix(".tmp"); tmp.write_text(json.dumps(st)); tmp.replace(self.path)
+        st = dict(
+            date=self.date,
+            conId=self.con.conId,
+            localSymbol=self.con.localSymbol,
+            position=self.position(),
+            entry_px=self.entry_px,
+            stop_px=self.stop_px,
+            stop_pts=self.stop_pts,
+            exit_reason=self.exit_reason,
+            oca=self.oca,
+            **extra,
+        )
+        tmp = self.path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(st))
+        tmp.replace(self.path)
 
     def load_saved(self) -> dict:
         try:
@@ -82,7 +97,6 @@ class Broker:
         except Exception:  # noqa: BLE001
             return {}
 
-    # ------------------------------------------------------------------ checks
     async def funds_ok(self, action: str):
         from ib_async import MarketOrder
         try:
@@ -99,22 +113,22 @@ class Broker:
         except Exception as e:  # noqa: BLE001
             return False, f"funds check failed: {e!r}"
 
-    # ------------------------------------------------------------------ orders
     async def _wait(self, tr, secs: float):
         for _ in range(int(secs / 0.25)):
             if tr.orderStatus.status in DONE:
                 return
             await asyncio.sleep(0.25)
 
-    async def enter(self, side: int, why: str, time_exit: str) -> bool:
-        """Market entry, then the OCA exit group. time_exit in IBKR's UTC form 'yyyymmdd-hh:mm:ss'
-        (the 'yyyymmdd hh:mm:ss US/Eastern' form was rejected by the paper server with Error 337, 2026-12-02)."""
-        from ib_async import MarketOrder, StopOrder, LimitOrder
+    async def enter(self, side: int, stop_pts: float, why: str, time_exit: str) -> bool:
+        """Market entry, then IBKR server-side OCA exit group (hard StopOrder + 15:00 UTC goodAfterTime MarketOrder)."""
+        from ib_async import MarketOrder, StopOrder
         async with self.lock:
             if self.halted:
                 self._log("order_skipped", why=f"halted: {self.halted}"); return False
             if self.position() != 0:
                 self._log("order_skipped", why=f"already holding {self.position()}"); return False
+            if self.my_fills():
+                self._log("order_skipped", why="already traded today (1 trade/day limit)"); return False
             action = "BUY" if side > 0 else "SELL"
             ok, msg = await self.funds_ok(action)
             self._log("funds", ok=ok, msg=msg)
@@ -133,34 +147,36 @@ class Broker:
             filled = int(tr.orderStatus.filled or 0)
             self.entry_px = float(tr.orderStatus.avgFillPrice or 0) or None
             self._log("fill", kind="entry", action=action, filled=filled, wanted=self.qty, avg=self.entry_px, status=tr.orderStatus.status)
-            if filled == 0:
+            if filled == 0 or self.entry_px is None:
                 self.save(); return False
-            # exit group, sized to what actually filled
-            from bot.rule import STOP, TARGET
             ex = "SELL" if side > 0 else "BUY"
             self.oca = f"ESVB-{self.date}-{tr.order.orderId}"
-            stop_px, tgt_px = rtick(self.entry_px - side * STOP), rtick(self.entry_px + side * TARGET)
-            kids = [("stop", StopOrder(ex, filled, stop_px)), ("target", LimitOrder(ex, filled, tgt_px)),
-                    ("time", MarketOrder(ex, filled))]
-            kids[2][1].goodAfterTime = time_exit
-            for name, k in kids:
+            self.stop_pts = float(stop_pts)
+            self.stop_px = rtick(self.entry_px - side * float(stop_pts))
+            st_ord = StopOrder(ex, filled, self.stop_px)
+            tm_ord = MarketOrder(ex, filled)
+            tm_ord.goodAfterTime = time_exit
+            for k in (st_ord, tm_ord):
                 k.ocaGroup, k.ocaType, k.orderRef, k.tif, k.outsideRth = self.oca, 1, REF, "DAY", True
                 self.ib.placeOrder(self.con, k)
-            self._log("bracket", oca=self.oca, stop=stop_px, target=tgt_px, time_exit=time_exit, qty=filled)
-            self.save(stop=stop_px, target=tgt_px)
+            self._log("bracket", oca=self.oca, stop=self.stop_px, stop_pts=self.stop_pts, target="VWAP_trail", time_exit=time_exit, qty=filled)
+            self.save()
             return True
 
     def classify_exit(self):
-        """Which of our exit orders filled (stop / target / time / manual) and at what average price."""
+        """Return (exit_kind, exit_price) from today's ESVB fills."""
         ex = [f for f in self.my_fills() if self.entry_px is not None]
         if len(ex) < 2:
             return None, None
         last = ex[-1]
+        px = float(last.execution.avgPrice or last.execution.price)
+        if self.exit_reason:
+            return self.exit_reason, px
         o = next((t.order for t in self.ib.trades() if t.order.orderId == last.execution.orderId), None)
         kind = {"STP": "stop", "LMT": "target", "MKT": "time"}.get(getattr(o, "orderType", ""), "exit")
         if o is not None and o.orderType == "MKT" and not o.goodAfterTime:
             kind = "flatten"
-        return kind, float(last.execution.avgPrice or last.execution.price)
+        return kind, px
 
     async def cancel_mine(self, why: str):
         for t in self.my_open_trades():
@@ -182,16 +198,19 @@ class Broker:
             pos = self.position()
             if pos == 0:
                 return True
+            reason_tag = "vwap_trail" if why == "vwap_trail" else ("time" if "time exit" in why else "flatten")
             for attempt in range(2):
                 o = MarketOrder("SELL" if pos > 0 else "BUY", abs(pos), tif="DAY", orderRef=REF)
-                self._log("order", action=o.action, qty=abs(pos), kind="flatten", why=why, attempt=attempt + 1)
+                self._log("order", action=o.action, qty=abs(pos), kind=reason_tag, why=why, attempt=attempt + 1)
                 tr = self.ib.placeOrder(self.con, o)
                 await self._wait(tr, 20)
-                self._log("fill", kind="flatten", filled=int(tr.orderStatus.filled or 0), avg=tr.orderStatus.avgFillPrice,
+                self._log("fill", kind=reason_tag, filled=int(tr.orderStatus.filled or 0), avg=tr.orderStatus.avgFillPrice,
                           status=tr.orderStatus.status)
                 pos = self.position()
                 if pos == 0:
-                    self.save(); return True
+                    self.exit_reason = reason_tag
+                    self.save()
+                    return True
             self.save()
             self._log("manual_action", why=f"could not flatten {pos} ES ({why})")
             log.error("MANUAL ACTION REQUIRED: %s ES still open (%s)", pos, why)
@@ -206,7 +225,6 @@ class Broker:
         return tot
 
     def realized_usd(self, mult: float = 50.0) -> float | None:
-        """Cash P&L of today's ESVB fills when flat (before commission)."""
         if self.position() != 0:
             return None
         cash = 0.0

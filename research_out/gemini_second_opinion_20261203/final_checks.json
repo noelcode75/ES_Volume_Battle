@@ -1,0 +1,32 @@
+{
+  "one_sided_positive_family_luck_MES": {
+    "mean_max_t": 0.84,
+    "p95_max_t": 1.67,
+    "p99_max_t": 2.19,
+    "G6b_canon_obs_t": 2.19,
+    "G6b_canon_family_adjusted_p": 0.01,
+    "G6b_canon_single_rule_perm_p": 0.005
+  },
+  "one_sided_positive_family_luck_1ES": {
+    "p95_max_t": 1.93,
+    "p99_max_t": 2.37,
+    "G6b_canon_obs_t": 2.15,
+    "G6b_canon_family_adjusted_p": 0.0245
+  },
+  "ibkr_2024_2026_G6b_1459_vs_1559": {
+    "IBKR_G6b_canon_exit_1459": {
+      "days": 517,
+      "trades": 473,
+      "pt_per_trade": 1.364,
+      "daily_t": 1.25,
+      "usd_per_yr_1ES": 15724.0
+    },
+    "IBKR_G6b_canon_exit_1559": {
+      "days": 517,
+      "trades": 473,
+      "pt_per_trade": 1.297,
+      "daily_t": 1.09,
+      "usd_per_yr_1ES": 14951.0
+    }
+  }
+}

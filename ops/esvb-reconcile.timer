@@ -1,9 +1,9 @@
 [Unit]
-Description=ES battle bot Databento reconciliation, weekdays 11:30 ET with retries 12:30 and 17:30
+Description=ES G6B bot Databento reconciliation, weekdays 15:30 ET with retries 16:30 and 17:30
 
 [Timer]
-OnCalendar=Mon..Fri 11:30 America/New_York
-OnCalendar=Mon..Fri 12:30 America/New_York
+OnCalendar=Mon..Fri 15:30 America/New_York
+OnCalendar=Mon..Fri 16:30 America/New_York
 OnCalendar=Mon..Fri 17:30 America/New_York
 Persistent=true
 

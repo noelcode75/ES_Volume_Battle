@@ -1,5 +1,5 @@
 [Unit]
-Description=ES battle bot (version B, causal): PAPER orders, 1 ES, IBKR port 7497, clientId 61, orderRef ESVB
+Description=ES G6B bot (0DTE Straddle Breakout + Developing VWAP Trail): PAPER orders, 1 ES, port 7497, clientId 61, orderRef ESVB
 After=network-online.target
 StartLimitIntervalSec=3600
 StartLimitBurst=4

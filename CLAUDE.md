@@ -1,38 +1,25 @@
 # ES_Volume_Battle — project reference
 
-Start with `README.md`, then `research_out/volprofile_battle_20261202/RULES.md` and `VERDICT.md`.
+Start with `README.md`, then `research_out/gemini_second_opinion_20261203/{RULES.md,VERDICT.md,RESPONSE_TO_REVIEW.md,AMENDMENTS_AND_TRIAL_PROTOCOL.md}` and `research_out/claude_review_20261203/{REVIEW_OF_G6B.md,REVIEW_OF_RESPONSE.md}` (active G6B strategy & peer review), and `research_out/volprofile_battle_20261202/{RULES.md,VERDICT.md}` (retired VPB study).
 
 ## Standing rules (inherited from the owner's other repos)
-- **Rules before results.** Every new test gets a dated rules section (or amendment), committed
-  ALONE before the run. Post-hoc checks are labelled post-hoc and decide nothing.
-- **Never delete or overwrite a dataset** without the owner's explicit approval in the current
-  conversation. All source data here is read-only and belongs to other repos / Dataset_Library.
+- **Rules before results.** Every new test gets a dated rules section (or amendment) locked before the run. Post-hoc checks decide nothing.
+- **Never delete or overwrite a dataset** without the owner's explicit approval in the current conversation. All source data in `/srv/` is read-only and belongs to other repos / `Dataset_Library`.
 - For any dataset question, `git -C /home/noel/repos/Dataset_Library pull` and read its catalogue first.
-- Heavy jobs: `sudo systemd-run --slice=compute.slice --uid=noel ...`; never use the trading CPUs
-  (0,1,56,57) and do not disturb the Vertical_3Bag trading day (08:00-16:20 ET weekdays).
-- Report risk first (drawdown, worst day, years positive), not only P&L. Owner's day-loss limit
-  elsewhere is $2,000.
-- GitHub: `origin` = git@github.com:noelcode75/ES_Volume_Battle.git (branch main). Commit and push only when the owner says so.
+- Heavy jobs: `sudo systemd-run --slice=compute.slice --uid=noel --pipe taskset -c 2-55,58-111 ...`; never use the trading CPUs (`0,1,56,57`) and do not disturb the `Vertical_3Bag` trading day (`08:00-16:20 ET` weekdays).
+- Report risk first (drawdown, worst day, years positive), not only P&L. Owner's day-loss limit is `$2,000`.
+- GitHub: `origin` = `git@github.com:noelcode75/ES_Volume_Battle.git` (branch `main`). Commit and push only when the owner says so.
 
 ## Known traps
-- All ES 1-second data 2020-01..2026-11-11 (09:30-11:10) has been opened; any further test on it is in-sample.
-  ES 1-minute bars 2010-06..2025-12 are opened (A5-A7). **2026 is no longer sealed:** the ONC pilot (2026-12-03,
-  `research_out/overnight_context_20261203/`) opened IBKR 24-h ES 1-minute bars 2024-09..2026-12 (overnight, RTH, 15:00-16:59).
-  Never opened: ES overnight 2010-06..2024-08 (not owned; Databento 24-h 1-minute 2010-26 quoted $21.05).
-- **Look-ahead in level grids:** never size or trim a price-level grid with the session's low/high
-  (`floor(day low)`, `day high`): it includes prices after the decision. That leak made A3/version B look profitable
-  (+0.65 pt/trade, t 3.2) when the causal rule makes 0.00. Use the range seen so far (`bot/rule.py`) and check any new
-  rule against a causal re-implementation fed one bar at a time.
-- ES 1-s bars carry no aggressor side; the tick rule matches the true side 72% of the time.
-- SPY tape trade prints include late/odd prints up to $4.98 off the quote; use the quote mid.
-- "Absorption" defined as "price moved against the aggressor" is identical to momentum on those events.
+- All `2020–2026` ES and SPXW archives on this server have been opened; only the live forward paper record from `2026-12-03` onward is genuinely unseen.
+- **Look-ahead in level grids (`VPB`):** never size a grid with the full session's low/high; always test causal incremental state against bar-truncation checks.
+- **1-minute tick-rule smearing (`VPB D1`):** close-to-close bar signing smeared across `[low, high]` gets net aggressor sign backwards `54.5%` of the time at flagged battle levels vs CME `ES_trades`.
+- **SPXW archive strike coverage:** `rr25/bf25/n_two_sided` in `tickfeat/v1/chain_surface` leak the day's range; `straddle` and `atm_iv` at `09:35 ET` are strictly causal.
 
-## Paper bot (since 2026-12-02, see README "Paper bot")
-- Authorised by the owner for PAPER only, 1 ES. Bigger size, another symbol or live trading needs a new owner
-  instruction. Never remove the paper-port / paper-account guards.
-- Guest on the shared paper account DUP849242: other bots have priority. clientId 61 (others use 1, 11-25,
-  31-34, 50, 51, 88, 98, 99, 701-704), orderRef ESVB, never reqGlobalCancel, never touch other orders or positions.
-  The MES hedge of Vertical_3Bag spxr02h4 filters by its own conId, so ES does not disturb it.
-- Do not change the rule in `bot/rule.py`; the forward record only means something if it stays fixed.
-- Dashboard http://100.95.31.37:8804 (`esvb-dashboard`); bot `esvb-bot.timer`; reconcile `esvb-reconcile.timer`.
+## Active Paper Bot — G6B 0DTE Straddle Breakout (promoted 2026-12-03)
+- Authorised by the owner for **PAPER only, 1 ES** (`port 7497`, `DUP849242`). Bigger size, another symbol or live trading needs a new owner instruction. Never remove the paper-port / paper-account guards.
+- Guest on shared paper account `DUP849242` alongside 3 sibling bots (`Vertical_3Bag` SPXW + `spxr02h4` MES on `11-25`, `Josh_0DTE_SPX` QQQ on `clientId 31` / `orderRef SPXBOT`, and `Multi_day_Multi_Ticker` afternoon/EOD jobs): other bots have priority. `clientId 61`, `orderRef ESVB`, never `reqGlobalCancel`, never touch other orders or positions, `$100k` AvailableFunds floor, `$2,000` mark-to-market daily loss cap, `-$8,000` cumulative forward trial drawdown kill (`--max-trial-dd 8000` = permanent `STOP & RE-RESEARCH`).
+- Zero extra IBKR streaming market-data lines: reads the `09:35 ET` SPXW 0DTE ATM straddle from `/srv/SanDisk128GB/pool/live_and_paper_recordings/recordings/SPX/<ymd>/snap_*_0935*.json` (`SPXP` / IBKR historical `MIDPOINT` fallback).
+- Keep `bot/rule.py` (G6B) fixed during the forward paper trial (`research_out/gemini_second_opinion_20261203/AMENDMENTS_AND_TRIAL_PROTOCOL.md`). **Never edit `bot/*` or `ops/*` between `09:20` and `15:30 ET` on NYSE trading days**; pre-register any plumbing fix as a dated amendment and apply after `15:30 ET`.
+- Dashboard: `http://100.95.31.37:8804` (`esvb-dashboard.service`); bot: `esvb-bot.timer` (`09:20–14:40 ET`); reconcile: `esvb-reconcile.timer` (`15:30, 16:30, 17:30 ET`).
 - On problems: read `live_out/troubleshoot_<date>.log` and `<date>.jsonl`; log and stand down, do not fight.

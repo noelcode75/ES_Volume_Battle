@@ -1,5 +1,5 @@
 [Unit]
-Description=ES battle bot dashboard (read-only, Tailscale-only, port 8804)
+Description=ES G6B bot dashboard (read-only, Tailscale-only, port 8804)
 After=network-online.target tailscaled.service
 Wants=network-online.target
 

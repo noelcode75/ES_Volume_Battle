@@ -1,136 +1,239 @@
-"""Backtest of the bot's rule on the library sessions (2020-01 .. 2026-11-11, all already used in research).
+"""Backtest of the G6B live bot rule (0DTE Straddle Gamma-Squeeze + Developing VWAP Trail) on:
+1. Library sessions 2020-06-01 .. 2026-11-10 (1,609 sessions, Databento ES 1m + SPXW 09:35 straddle).
+2. Unseen forward archive 2026-11-12 .. 2026-12-02 (14 sessions after tickfeat/v1 ended, IBKR ES 1m + SPX 09:35 recorder).
+3. Benchmark comparison: ATR-scaled breakout (0.35 * ATR20, no 0DTE option straddle) on the same sessions.
 
-  .venv/bin/python -m bot.backtest
-
-1. Equivalence: bot.rule with the test's whole-day edges must give exactly the trades of vpb/forward.trade()
-   on the A3 cache (tune_sessions.pkl). Any mismatch aborts.
-2. The bot's causal rule (edges = range so far) is backtested and written to live_out/backtest.json for the
-   dashboard, next to the test's numbers, with how often the two disagree.
+   .venv/bin/python -m bot.backtest
 """
 from __future__ import annotations
+
 import glob
 import json
+import multiprocessing as mp
 import os
 import sys
-from multiprocessing import Pool
+from pathlib import Path
 
+import exchange_calendars as xc
 import numpy as np
 import pandas as pd
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, ROOT); sys.path.insert(0, os.path.join(ROOT, "vpb"))
-from bot.rule import run_day                     # noqa: E402
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
-ES = "/srv/ticks2tb/databento/converted_futures_bars_btc_ticks__Databento/ticks/ES_1s"
-FRESH = os.path.join(ROOT, "data", "ES_1s_forward")
-FRESH_RANGE = ("20261112", "20261202")   # downloaded 2026-12-02, never used in research; later days belong to the forward record
-OUT = os.path.join(ROOT, "live_out")
+from bot import rule as R  # noqa: E402
+
+DBN_ES = Path("/srv/ticks2tb/databento/converted_futures_bars_btc_ticks__Databento/bars/ES")
+TICKFEAT_CS = Path("/srv/ticks2tb/tickfeat/v1/chain_surface")
+IBKR_ES = ROOT / "data" / "ES_1m_ibkr"
+OUT = ROOT / "live_out"
 USD = 50.0
 
 
-def load(path):
-    d = pd.read_csv(path, usecols=["ts_event", "high", "low", "close", "volume"])
-    ts = pd.to_datetime(d.ts_event, utc=True).dt.tz_convert("America/New_York")
-    sec = (ts.dt.hour * 3600 + ts.dt.minute * 60 + ts.dt.second - 34200).to_numpy()
-    k = (sec >= 0) & (sec < 6000)
-    return sec[k], d.high.to_numpy()[k], d.low.to_numpy()[k], d.close.to_numpy()[k], d.volume.to_numpy()[k]
+def _load_dbn_1m(dstr: str):
+    fp = DBN_ES / f"{dstr}.csv.gz"
+    if not fp.exists():
+        return None
+    df = pd.read_csv(fp)
+    if not len(df):
+        return None
+    ts = pd.to_datetime(df.ts_event, utc=True).dt.tz_convert("America/New_York")
+    m = (ts.dt.hour * 60 + ts.dt.minute - 570).to_numpy()
+    k = (m >= 0) & (m < R.N_RTH_MIN)
+    if k.sum() < 300:
+        return None
+    op = np.full(R.N_RTH_MIN, np.nan); hi = np.full(R.N_RTH_MIN, np.nan)
+    lo = np.full(R.N_RTH_MIN, np.nan); cl = np.full(R.N_RTH_MIN, np.nan); vo = np.zeros(R.N_RTH_MIN)
+    mm = m[k]
+    op[mm] = df.open.to_numpy()[k]; hi[mm] = df.high.to_numpy()[k]
+    lo[mm] = df.low.to_numpy()[k]; cl[mm] = df.close.to_numpy()[k]; vo[mm] = df.volume.to_numpy()[k]
+    return dstr, op, hi, lo, cl, vo
 
 
-def one(path):
-    sec, hi, lo, cl, vol = load(path)
-    date = os.path.basename(path)[:8]
-    if len(cl) < 3000:                            # the test's session filter
-        return date, None, None
-    res = []
-    for edges in ((lo.min(), hi.max()), "sofar"):
-        r = run_day(sec, hi, lo, cl, vol, edges)
-        res.append(None if not r["side"] else dict(time=r["decision"]["time"][:5], side=int(r["side"]), entry=float(r["entry"]),
-                                                   exit=r["exit"], exit_time=r["exit_time"], pnl_pt=float(r["pnl_pt"]),
-                                                   score=round(r["decision"]["score"], 2), level=r["decision"]["level"]))
-    return date, res[0], res[1]
+def _load_tickfeat_straddle(dstr: str) -> float | None:
+    cp = TICKFEAT_CS / f"{dstr}.npz"
+    if not cp.exists():
+        return None
+    cs = np.load(cp)
+    idx = np.searchsorted(cs["t_sec"], 300, side="right") - 1
+    if idx < 0:
+        return None
+    st = cs["straddle"][: idx + 1]
+    fin = np.where(np.isfinite(st))[0]
+    return float(st[fin[-1]]) if len(fin) else None
 
 
 def stats(days: list[str], trades: dict, label: str) -> dict:
     p = pd.Series({d: (trades[d]["pnl_pt"] * USD if trades.get(d) else 0.0) for d in days})
     t = np.array([trades[d]["pnl_pt"] * USD for d in days if trades.get(d)])
-    cum = p.cumsum(); dd = (cum - cum.cummax().clip(lower=0)).min()
-    yrs = len(days) / 252
+    if len(t) == 0:
+        return dict(label=label, sessions=len(days), trades=0)
+    cum = p.cumsum()
+    dd = (cum - cum.cummax().clip(lower=0)).min()
+    yrs = max(len(days) / 252.0, 1e-6)
     w, l = t[t > 0], t[t <= 0]
     sides = np.array([trades[d]["side"] for d in days if trades.get(d)])
-    return dict(label=label, start=f"{days[0][:4]}-{days[0][4:6]}-{days[0][6:]}", end=f"{days[-1][:4]}-{days[-1][4:6]}-{days[-1][6:]}",
-                sessions=len(days), net=round(float(t.sum())), per_year=round(float(t.sum() / yrs)), max_dd=round(float(dd)),
-                worst_day=round(float(t.min())), best_day=round(float(t.max())), trades=len(t), trades_per_year=round(len(t) / yrs, 1),
-                win_rate=round(100 * len(w) / len(t), 1), avg_win=round(float(w.mean())), avg_loss=round(float(l.mean())),
-                profit_factor=round(float(w.sum() / -l.sum()), 2), avg_trade=round(float(t.mean()), 1),
-                avg_pt=round(float(t.mean() / USD), 3), t_stat=round(float(t.mean() / t.std(ddof=1) * np.sqrt(len(t))), 2),
-                long_net=round(float(t[sides > 0].sum())), short_net=round(float(t[sides < 0].sum())),
-                years_positive=f"{sum(p.groupby(p.index.str[:4]).sum() > 0)}/{p.index.str[:4].nunique()}")
+    daily_sd = p.std(ddof=1)
+    daily_t = float(p.mean() / (daily_sd / np.sqrt(len(p)))) if daily_sd > 1e-9 else 0.0
+    return dict(
+        label=label,
+        start=f"{days[0][:4]}-{days[0][4:6]}-{days[0][6:]}",
+        end=f"{days[-1][:4]}-{days[-1][4:6]}-{days[-1][6:]}",
+        sessions=len(days),
+        net=round(float(t.sum())),
+        per_year=round(float(t.sum() / yrs)),
+        max_dd=round(float(dd)),
+        worst_day=round(float(p.min())),
+        best_day=round(float(p.max())),
+        trades=len(t),
+        trades_per_year=round(len(t) / yrs, 1),
+        win_rate=round(100 * len(w) / len(t), 1),
+        avg_win=round(float(w.mean())) if len(w) else 0,
+        avg_loss=round(float(l.mean())) if len(l) else 0,
+        profit_factor=round(float(w.sum() / -l.sum()), 2) if (len(l) and l.sum() < 0) else 0.0,
+        avg_trade=round(float(t.mean()), 1),
+        avg_pt=round(float(t.mean() / USD), 3),
+        t_stat=round(daily_t, 2),
+        sharpe=round(daily_t / np.sqrt(yrs), 2),
+        long_net=round(float(t[sides > 0].sum())),
+        short_net=round(float(t[sides < 0].sum())),
+        years_positive=f"{sum(p.groupby(p.index.str[:4]).sum() > 0)}/{p.index.str[:4].nunique()}",
+    )
 
 
 def main():
-    files = sorted(glob.glob(ES + "/*.csv.gz"))
-    with Pool(24) as pool:
-        rows = pool.map(one, files, chunksize=8)
-    # 1. equivalence with the research code
-    from forward import trade
-    cache = {r["date"]: r for r in pd.read_pickle(os.path.join(ROOT, "research_out/volprofile_battle_20261202/tune_sessions.pkl"))}
-    bad = []
+    cal = xc.get_calendar("XNYS")
+    # Load from 2020-04-15 so 2020-06-01 has a full 20-day ATR20 burn-in
+    all_days = [d.strftime("%Y%m%d") for d in cal.sessions_in_range("2020-04-15", "2026-11-10")]
+    ncpu = min(32, len(os.sched_getaffinity(0)))
+    with mp.get_context("fork").Pool(ncpu) as pool:
+        loaded = [x for x in pool.map(_load_dbn_1m, all_days, chunksize=16) if x is not None]
+        strads = dict(zip([x[0] for x in loaded], pool.map(_load_tickfeat_straddle, [x[0] for x in loaded], chunksize=16)))
+
+    ranges = [float(np.nanmax(hi) - np.nanmin(lo)) for _, _, hi, lo, _, _ in loaded]
     days = []
-    test, bot = {}, {}
-    for date, a, b in rows:
-        if date not in cache:
+    bot_tr, bench_tr = {}, {}
+    for i, (dstr, op, hi, lo, cl, vo) in enumerate(loaded):
+        if i < 20 or dstr < "20200601":
             continue
-        days.append(date)
-        ref = trade(cache[date])
-        test[date], bot[date] = a, b
-        if (ref is None) != (a is None) or (ref and (ref["decision"] != a["time"] or ref["side"] != a["side"]
-                                                    or abs(ref["pnl_pt"] - a["pnl_pt"]) > 0.011)):
-            bad.append((date, ref, a))
-    print(f"equivalence vs tune.session()+forward.trade(): {len(days)} sessions, {len(bad)} mismatches")
-    for x in bad[:10]:
-        print("  MISMATCH", x)
-    if bad:
-        sys.exit(1)
-    # 2. the causal rule
-    same = sum(1 for d in days if (test[d] is None and bot[d] is None) or
-               (test[d] and bot[d] and test[d]["time"] == bot[d]["time"] and test[d]["side"] == bot[d]["side"]))
-    print(f"causal (range so far) vs test: same trade on {same}/{len(days)} sessions ({100 * same / len(days):.1f}%)")
+        atr = float(np.mean(ranges[i - 20 : i]))
+        st = strads.get(dstr)
+        days.append(dstr)
+        r_bot = R.run_day_1m(op, hi, lo, cl, vo, straddle=st, atr20=atr)
+        # Benchmark: replace 0.55 * straddle with equivalent ATR-only breakout (straddle_equiv = 0.35 / 0.55 * atr)
+        r_ben = R.run_day_1m(op, hi, lo, cl, vo, straddle=(0.35 / R.BRK_MULT) * atr, atr20=atr)
+        bot_tr[dstr] = None if not r_bot["side"] else dict(
+            time=r_bot["decision"]["time"][:5],
+            side=int(r_bot["side"]),
+            entry=float(r_bot["entry"]),
+            stop_px=float(r_bot["stop_px"]),
+            stop_pts=float(r_bot["stop_pts"]),
+            straddle=round(float(st), 2) if st else None,
+            band=r_bot["decision"]["band"],
+            vwap=r_bot["decision"]["vwap"],
+            exit=r_bot["exit"],
+            exit_px=round(float(r_bot["exit_px"]), 2),
+            exit_time=r_bot["exit_time"][:5],
+            pnl_pt=float(r_bot["pnl_pt"]),
+        )
+        bench_tr[dstr] = None if not r_ben["side"] else dict(
+            time=r_ben["decision"]["time"][:5],
+            side=int(r_ben["side"]),
+            entry=float(r_ben["entry"]),
+            exit=r_ben["exit"],
+            exit_time=r_ben["exit_time"][:5],
+            pnl_pt=float(r_ben["pnl_pt"]),
+        )
+
     periods = [("full", days), ("y2020_22", [d for d in days if d < "2023"]), ("y2023_26", [d for d in days if d >= "2023"])]
-    out = dict(rule="Version B, one trade a day: strong two-sided battle (k=3) within +-8 pts, follow the 30-min move, "
-                    "stop 6 / target 12, out by 11:10 ET, 1 ES contract ($50/pt), cost 0.35 pt round trip",
-               agree_pct=round(100 * same / len(days), 1), sessions=len(days),
-               bot={k: stats(v, bot, k) for k, v in periods}, test={k: stats(v, test, k) for k, v in periods})
-    p = pd.Series({d: (bot[d]["pnl_pt"] * USD if bot[d] else 0.0) for d in days})
-    pt = pd.Series({d: (test[d]["pnl_pt"] * USD if test[d] else 0.0) for d in days})
+    p = pd.Series({d: (bot_tr[d]["pnl_pt"] * USD if bot_tr[d] else 0.0) for d in days})
+    pb = pd.Series({d: (bench_tr[d]["pnl_pt"] * USD if bench_tr[d] else 0.0) for d in days})
     iso = [f"{d[:4]}-{d[4:6]}-{d[6:]}" for d in days]
-    out["equity"] = [dict(date=i, bot=round(float(a)), test=round(float(b))) for i, a, b in zip(iso, p.cumsum(), pt.cumsum())]
+
     yearly = []
     for y, g in p.groupby(p.index.str[:4]):
-        tr = [bot[d] for d in g.index if bot[d]]
+        tr = [bot_tr[d] for d in g.index if bot_tr[d]]
         c = g.cumsum()
-        yearly.append({"year": y, "pnl": round(float(g.sum())), "test_pnl": round(float(pt[g.index].sum())), "trades": len(tr),
-                       "win%": round(100 * np.mean([t["pnl_pt"] > 0 for t in tr]), 1) if tr else 0,
-                       "maxDD": round(float((c - c.cummax().clip(lower=0)).min()))})
-    out["yearly"] = yearly
-    out["last_trades"] = [dict(date=i, **bot[d]) for i, d in list(zip(iso, days))[-60:] if bot[d]][::-1]
-    # 3. the sessions downloaded on 2026-12-02 that no research had seen
-    ff = sorted(f for f in glob.glob(FRESH + "/*.csv.gz") if FRESH_RANGE[0] <= os.path.basename(f)[:8] <= FRESH_RANGE[1])
-    fr = [one(f) for f in ff]
-    fdays = [d for d, a, b in fr]
-    fbot = {d: b for d, a, b in fr}; ftest = {d: a for d, a, b in fr}
-    out["fresh"] = dict(note="Databento sessions 2026-11-12..2026-12-02 (Thanksgiving excluded), downloaded 2026-12-02, not used in any research. "
-                             "14 sessions cannot show an edge either way.",
-                        bot=stats(fdays, fbot, "fresh") if any(fbot.values()) else None,
-                        test=stats(fdays, ftest, "fresh") if sum(1 for v in ftest.values() if v) > 1 else None,
-                        trades=[dict(date=f"{d[:4]}-{d[4:6]}-{d[6:]}", bot=fbot[d], test=ftest[d]) for d in fdays][::-1])
-    os.makedirs(OUT, exist_ok=True)
-    json.dump(out, open(os.path.join(OUT, "backtest.json"), "w"), indent=1)
+        yearly.append({
+            "year": y,
+            "pnl": round(float(g.sum())),
+            "bench_pnl": round(float(pb[g.index].sum())),
+            "trades": len(tr),
+            "win%": round(100 * np.mean([t["pnl_pt"] > 0 for t in tr]), 1) if tr else 0,
+            "maxDD": round(float((c - c.cummax().clip(lower=0)).min())),
+        })
+
+    # Unseen forward sessions 2026-11-12 .. 2026-12-02 (after tickfeat/v1 ended!)
+    from onc.pilot import load_contract_sessions, front_name, mins
+    cs = load_contract_sessions()
+    ib_dates = sorted({d for _, d in cs})
+    ib_loaded = []
+    for d in ib_dates:
+        fn = front_name(d)
+        if (fn, d) not in cs:
+            continue
+        b = mins(cs[(fn, d)], d).loc[930 : 930 + R.N_RTH_MIN - 1]
+        if len(b) < 300:
+            continue
+        idx = b.index.to_numpy() - 930
+        op = np.full(R.N_RTH_MIN, np.nan); hi = np.full(R.N_RTH_MIN, np.nan)
+        lo = np.full(R.N_RTH_MIN, np.nan); cl = np.full(R.N_RTH_MIN, np.nan); vo = np.zeros(R.N_RTH_MIN)
+        op[idx] = b.open.to_numpy(); hi[idx] = b.high.to_numpy()
+        lo[idx] = b.low.to_numpy(); cl[idx] = b.close.to_numpy(); vo[idx] = b.volume.to_numpy()
+        ib_loaded.append((d.strftime("%Y%m%d"), op, hi, lo, cl, vo))
+
+    ib_rng = [float(np.nanmax(h) - np.nanmin(l)) for _, _, h, l, _, _ in ib_loaded]
+    fdays, fbot, fbench = [], {}, {}
+    for i, (dstr, op, hi, lo, cl, vo) in enumerate(ib_loaded):
+        if i < 20 or dstr < "20261112" or dstr > "20261202":
+            continue
+        st, _ = R.read_recorded_straddle_0935(dstr)
+        if st is None:
+            continue
+        atr = float(np.mean(ib_rng[i - 20 : i]))
+        fdays.append(dstr)
+        rb = R.run_day_1m(op, hi, lo, cl, vo, straddle=st, atr20=atr)
+        rn = R.run_day_1m(op, hi, lo, cl, vo, straddle=(0.35 / R.BRK_MULT) * atr, atr20=atr)
+        fbot[dstr] = None if not rb["side"] else dict(
+            time=rb["decision"]["time"][:5], side=int(rb["side"]), entry=float(rb["entry"]),
+            straddle=round(st, 2), band=rb["decision"]["band"], stop_pts=rb["stop_pts"],
+            exit=rb["exit"], exit_time=rb["exit_time"][:5], pnl_pt=float(rb["pnl_pt"]),
+        )
+        fbench[dstr] = None if not rn["side"] else dict(
+            time=rn["decision"]["time"][:5], side=int(rn["side"]), pnl_pt=float(rn["pnl_pt"]),
+        )
+
+    out = dict(
+        rule=(
+            "G6B 0DTE Straddle Gamma-Squeeze: break >= 0.55 x (09:35 SPXW ATM straddle) from 09:30 open "
+            "(5-min checks 10:00-13:30 ET) with 15-min ES momentum & price beyond Developing VWAP; "
+            "15-min Developing VWAP trailing exit + hard stop min(0.30*ATR20, 32 pt), time exit 15:00 ET, 1 ES ($50/pt), 0.35 pt cost"
+        ),
+        sessions=len(days),
+        bot={k: stats(v, bot_tr, k) for k, v in periods},
+        bench={k: stats(v, bench_tr, k) for k, v in periods},
+        equity=[dict(date=i, bot=round(float(a)), bench=round(float(b))) for i, a, b in zip(iso, p.cumsum(), pb.cumsum())],
+        yearly=yearly,
+        last_trades=[dict(date=i, **bot_tr[d]) for i, d in list(zip(iso, days))[-60:] if bot_tr[d]][::-1],
+        fresh=dict(
+            note=(
+                "14 completely unseen sessions (2026-11-12 .. 2026-12-02) occurring AFTER the tickfeat/v1 research archive ended "
+                "(2026-11-11), evaluated with live SPX 09:35 recorder snapshots + IBKR ES 1-minute bars."
+            ),
+            bot=stats(fdays, fbot, "fresh") if any(fbot.values()) else None,
+            bench=stats(fdays, fbench, "fresh") if any(fbench.values()) else None,
+            trades=[dict(date=f"{d[:4]}-{d[4:6]}-{d[6:]}", bot=fbot[d], bench=fbench[d]) for d in fdays][::-1],
+        ),
+    )
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "backtest.json").write_text(json.dumps(out, indent=1))
     for k in ("full", "y2020_22", "y2023_26"):
-        b, t = out["bot"][k], out["test"][k]
-        print(f"{k:9s} bot: {b['avg_pt']:+.3f} pt/tr t {b['t_stat']:+.2f} ${b['per_year']:,}/yr DD ${b['max_dd']:,} n {b['trades']} yrs+ {b['years_positive']}"
-              f" | test: {t['avg_pt']:+.3f} pt/tr t {t['t_stat']:+.2f} ${t['per_year']:,}/yr DD ${t['max_dd']:,} n {t['trades']}")
+        b = out["bot"][k]
+        print(f"{k:9s} G6B: {b['avg_pt']:+.3f} pt/tr | daily t {b['t_stat']:+.2f} (Sharpe {b['sharpe']:.2f}) | "
+              f"${b['per_year']:,}/yr | DD ${b['max_dd']:,} | worst ${b['worst_day']:,} | n={b['trades']} | yrs+ {b['years_positive']}")
     fb = out["fresh"]["bot"]
-    print(f"fresh     bot: {fb['trades']} trades, net ${fb['net']:,}, win {fb['win_rate']}%, DD ${fb['max_dd']:,}")
+    if fb:
+        print(f"UNSEEN 14d G6B: {fb['trades']} trades | net ${fb['net']:,} ({fb['avg_pt']:+.2f} pt/tr) | win {fb['win_rate']}% | worst ${fb['worst_day']:,}")
 
 
 if __name__ == "__main__":

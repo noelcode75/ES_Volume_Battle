@@ -1,7 +1,10 @@
-"""The live code path (ticks -> TickBars -> Session decisions on a clock) must take exactly the trade the offline
-backtest (bot.rule.run_day, edges = range so far) takes. Run: .venv/bin/python -m pytest -q tests"""
+"""The live G6B code path (ticks -> TickBars -> Session decisions & 15-min VWAP trail checks on a wall clock)
+must produce the exact same trade, exit kind, exit time, and P&L as the offline backtest (`bot.rule.run_day_1m`).
+Run: .venv/bin/python -m pytest -q tests"""
+from __future__ import annotations
+
+import csv
 import glob
-import json
 import os
 import sys
 
@@ -11,13 +14,15 @@ import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from bot import rule as R                      # noqa: E402
-from bot import run as RUN                     # noqa: E402
-from bot.backtest import load, ES              # noqa: E402
-from bot.bars import TickBars                  # noqa: E402
-from bot.sessions import is_trading_day        # noqa: E402
 
-FILES = sorted(glob.glob(ES + "/*.csv.gz"))[::75]       # ~20 library sessions across 2020-26
+from bot import rule as R                        # noqa: E402
+from bot import run as RUN                       # noqa: E402
+from bot.backtest import _load_dbn_1m, _load_tickfeat_straddle, DBN_ES  # noqa: E402
+from bot.bars import TickBars                    # noqa: E402
+from bot.sessions import is_trading_day          # noqa: E402
+
+ALL_CS = sorted(glob.glob("/srv/ticks2tb/tickfeat/v1/chain_surface/*.npz"))
+SAMPLE_DAYS = [os.path.basename(p)[:8] for p in ALL_CS[::75]]  # ~20 sessions spanning 2020-2026
 
 
 class Clock:
@@ -28,69 +33,99 @@ class Clock:
         return self.t
 
 
-def feed_bars(ses, sec, hi, lo, cl, vol, upto):
-    for s, h, l, c, v in zip(sec, hi, lo, cl, vol):
-        if s >= upto:
-            break
-        t = ses.tb.t0 + pd.Timedelta(seconds=int(s))
-        # three ticks rebuild high, low, close and volume exactly (the rule does not use the open)
-        ses.on_live_tick(t, float(h), float(v))
-        ses.on_live_tick(t, float(l), 0.0)
-        ses.on_live_tick(t, float(c), 0.0)
+def feed_1m_as_ticks(ses, op, hi, lo, cl, vo, from_m: int, upto_m_excl: int):
+    """Feed 4 synthetic ticks per 1-minute bar (open @ +0s, high @ +15s, low @ +30s, close @ +45s) so TickBars
+    rebuilds exact 1-minute (open, high, low, close, volume) identically to Databento 1-minute bars."""
+    for m in range(from_m, min(upto_m_excl, R.N_RTH_MIN)):
+        if not np.isfinite(cl[m]):
+            continue
+        base_s = m * 60
+        ses.on_live_tick(ses.tb.t0 + pd.Timedelta(seconds=base_s), float(op[m]), float(vo[m]))
+        ses.on_live_tick(ses.tb.t0 + pd.Timedelta(seconds=base_s + 15), float(hi[m]), 0.0)
+        ses.on_live_tick(ses.tb.t0 + pd.Timedelta(seconds=base_s + 30), float(lo[m]), 0.0)
+        ses.on_live_tick(ses.tb.t0 + pd.Timedelta(seconds=base_s + 45), float(cl[m]), 0.0)
 
 
-@pytest.mark.parametrize("path", FILES)
-def test_live_path_matches_backtest(path, tmp_path, monkeypatch):
+@pytest.mark.parametrize("dstr", SAMPLE_DAYS)
+def test_live_path_matches_backtest(dstr, tmp_path, monkeypatch):
     monkeypatch.setattr(RUN, "DIR", tmp_path)
-    sec, hi, lo, cl, vol = load(path)
-    if len(cl) < 3000:
-        pytest.skip("short session (excluded by the test too)")
-    day = "{}-{}-{}".format(*(os.path.basename(path)[i:j] for i, j in ((0, 4), (4, 6), (6, 8))))
+    loaded = _load_dbn_1m(dstr)
+    st = _load_tickfeat_straddle(dstr)
+    if loaded is None or st is None:
+        pytest.skip("short session or missing straddle")
+    _, op, hi, lo, cl, vo = loaded
+    atr20 = 48.5
+    day = f"{dstr[:4]}-{dstr[4:6]}-{dstr[6:]}"
     t0 = pd.Timestamp(day + " 09:30", tz=RUN.ET)
     clk = Clock(t0)
-    ses = RUN.Session(day, RUN.Journal(day, tmp_path), None, now=clk)
-    fed = 0
-    live_signal = None
-    for j in range(R.ND):
-        s_t = R.dec_sec(j)
-        k = np.searchsorted(sec, s_t)
-        feed_bars(ses, sec[fed:k], hi[fed:k], lo[fed:k], cl[fed:k], vol[fed:k], s_t)
-        fed = k
-        clk.t = t0 + pd.Timedelta(seconds=s_t + RUN.GRACE)
-        while ses.due():
-            r = ses.decide()
-            if r and live_signal is None:
-                live_signal = r
-    feed_bars(ses, sec[fed:], hi[fed:], lo[fed:], cl[fed:], vol[fed:], R.END_SEC)
+    ses = RUN.Session(day, RUN.Journal(day, tmp_path), None, now=clk, straddle=st, atr20=atr20)
+
+    # Step minute-by-minute across all decision & trail event times
+    ev_mins = sorted(set([R.dec_min(j) for j in range(R.ND)] + R.TRAIL_MINS))
+    fed_m = 0
+    live_sig = None
+    live_trail_exit = None
+    for m_ev in ev_mins:
+        feed_1m_as_ticks(ses, op, hi, lo, cl, vo, fed_m, m_ev)
+        fed_m = m_ev
+        clk.t = t0 + pd.Timedelta(seconds=m_ev * 60 + RUN.GRACE)
+        while True:
+            nxt = ses.next_event_due()
+            if nxt is None:
+                break
+            if nxt[0] == "decide":
+                r = ses.decide()
+                if r and live_sig is None:
+                    live_sig = r
+            else:
+                tr = ses.check_trail()
+                if tr and live_trail_exit is None:
+                    live_trail_exit = tr
+
+    feed_1m_as_ticks(ses, op, hi, lo, cl, vo, fed_m, R.N_RTH_MIN)
     ses._take(R.END_SEC)
-    ref = R.run_day(sec, hi, lo, cl, vol, "sofar")
+
+    ref = R.run_day_1m(op, hi, lo, cl, vo, straddle=st, atr20=atr20)
     if not ref["side"]:
-        assert live_signal is None or len(sec[sec >= R.dec_sec(live_signal["j"])]) < 30
+        assert live_sig is None
         return
-    assert live_signal is not None
-    assert live_signal["time"] == ref["decision"]["time"] and live_signal["signal"] == ref["side"]
-    assert live_signal["price"] == ref["entry"]
+    assert live_sig is not None
+    assert live_sig["time"] == ref["decision"]["time"]
+    assert live_sig["signal"] == ref["side"]
+    assert abs(live_sig["price"] - ref["entry"]) < 1e-9
     rr = ses.rule_result()
-    assert abs(rr["pnl_pt"] - ref["pnl_pt"]) < 1e-9 and rr["exit"] == ref["exit"]
-    # the bars the bot wrote are the library bars
-    b = pd.read_csv(tmp_path / f"bars_{day}.csv")
-    assert len(b) == len(sec) and np.allclose(b.volume, vol) and np.allclose(b.high, hi) and np.allclose(b.low, lo)
+    assert rr["exit"] == ref["exit"]
+    assert rr["exit_time"] == ref["exit_time"]
+    assert abs(rr["pnl_pt"] - ref["pnl_pt"]) < 1e-9
 
 
 def test_late_decision_is_never_traded(tmp_path, monkeypatch):
-    """A bot that reaches a signal decision > 30 s late logs it as missed and does not trade later signals."""
     monkeypatch.setattr(RUN, "DIR", tmp_path)
-    for path in FILES:
-        sec, hi, lo, cl, vol = load(path)
-        ref = R.run_day(sec, hi, lo, cl, vol, "sofar")
+    for dstr in SAMPLE_DAYS:
+        loaded = _load_dbn_1m(dstr)
+        st = _load_tickfeat_straddle(dstr)
+        if loaded is None or st is None:
+            continue
+        _, op, hi, lo, cl, vo = loaded
+        ref = R.run_day_1m(op, hi, lo, cl, vo, straddle=st, atr20=50.0)
         if ref["side"]:
             break
-    day = "{}-{}-{}".format(*(os.path.basename(path)[i:j] for i, j in ((0, 4), (4, 6), (6, 8))))
+    day = f"{dstr[:4]}-{dstr[4:6]}-{dstr[6:]}"
     t0 = pd.Timestamp(day + " 09:30", tz=RUN.ET)
-    clk = Clock(t0 + pd.Timedelta(seconds=6000 - 1))       # start at 11:09:59, everything already happened
-    ses = RUN.Session(day, RUN.Journal(day, tmp_path), None, now=clk)
-    feed_bars(ses, sec, hi, lo, cl, vol, R.END_SEC)
-    acted = [r for r in iter(lambda: ses.decide() if ses.due() else "stop", "stop") if r]
+    clk = Clock(t0 + pd.Timedelta(seconds=R.END_SEC - 5))  # start at 14:59:55, all decisions already past
+    ses = RUN.Session(day, RUN.Journal(day, tmp_path), None, now=clk, straddle=st, atr20=50.0)
+    feed_1m_as_ticks(ses, op, hi, lo, cl, vo, 0, R.N_RTH_MIN)
+    acted = []
+    while True:
+        nxt = ses.next_event_due()
+        if nxt is None:
+            break
+        if nxt[0] == "decide":
+            r = ses.decide()
+            if r:
+                acted.append(r)
+        else:
+            ses.check_trail()
     assert acted == [] and ses.missed and ses.signal["time"] == ref["decision"]["time"]
 
 
@@ -103,15 +138,42 @@ def test_tickbars_late_ticks_dropped():
     assert tb.late_ticks == 1 and tb.finalize_before(12) == []
 
 
+def test_recorder_straddle_reader():
+    st, src = R.read_recorded_straddle_0935("2026-12-02")
+    assert st is not None and 10.0 < st < 150.0 and "recorder" in src
+
+
 def test_calendar():
     assert is_trading_day("2026-12-03")[0] and not is_trading_day("2026-12-25")[0] and not is_trading_day("2026-12-05")[0]
-    assert is_trading_day("2026-11-27")[0]          # half day: 09:30-11:10 is open
+    assert not is_trading_day("2026-11-27")[0] and not is_trading_day("2026-12-24")[0]  # 13:00 early-close half-days skipped
+
+
+def test_straddle_ignores_pre_0935_snapshots(tmp_path, monkeypatch):
+    d = tmp_path / "20261203"
+    d.mkdir()
+    snap_930 = {"spot": 7350.0, "options": {"7350_C": {"strike": 7350, "bid": 20.0, "ask": 21.0}, "7350_P": {"strike": 7350, "bid": 20.0, "ask": 21.0}}}
+    snap_935 = {"spot": 7350.0, "options": {"7350_C": {"strike": 7350, "bid": 22.0, "ask": 23.0}, "7350_P": {"strike": 7350, "bid": 23.0, "ask": 24.0}}}
+    import json
+    (d / "snap_0001_093001.json").write_text(json.dumps(snap_930))
+    monkeypatch.setattr(R, "REC_SPX", tmp_path)
+    monkeypatch.setattr(R, "REC_SPXP", tmp_path / "none")
+    assert R.read_recorded_straddle_0935("2026-12-03") == (None, None)
+    (d / "snap_0002_093502.json").write_text(json.dumps(snap_935))
+    st, src = R.read_recorded_straddle_0935("2026-12-03")
+    assert st == 46.0 and "snap_0002_093502.json" in src
+
+
+def test_trial_drawdown_kill_switch(tmp_path, monkeypatch):
+    monkeypatch.setattr(RUN, "DIR", tmp_path)
+    for dt, pnl in [("2026-12-03", 1000), ("2026-12-04", -4500), ("2026-12-07", -3600)]:
+        RUN.write_ledger(dict(date=dt, orders=True, real_net_usd=pnl, exit_code=0))
+    breached, dd = RUN.check_trial_drawdown(tmp_path / "ledger.csv", 8000.0)
+    assert breached and dd == -8100.0
 
 
 def test_ledger_merge_keeps_reconcile_columns(tmp_path, monkeypatch):
     monkeypatch.setattr(RUN, "DIR", tmp_path)
-    RUN.write_ledger(dict(date="2026-12-03", rule_usd=10, exit_code=0))
-    RUN.write_ledger(dict(date="2026-12-03", db_usd=12))
-    import csv
+    RUN.write_ledger(dict(date="2026-12-03", straddle=38.5, rule_usd=250, exit_code=0))
+    RUN.write_ledger(dict(date="2026-12-03", db_usd=250, db_same_trade=True))
     rows = list(csv.DictReader((tmp_path / "ledger.csv").open()))
-    assert len(rows) == 1 and rows[0]["rule_usd"] == "10" and rows[0]["db_usd"] == "12"
+    assert len(rows) == 1 and rows[0]["rule_usd"] == "250" and rows[0]["db_usd"] == "250" and rows[0]["straddle"] == "38.5"

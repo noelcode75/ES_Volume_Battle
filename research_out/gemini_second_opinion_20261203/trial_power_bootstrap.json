@@ -1,0 +1,91 @@
+{
+  "sessions_in_pool": 1609,
+  "trades_in_pool": 1269,
+  "H1_backtest_edge_plus131pt": {
+    "kill_8000": {
+      "prob_killed_pct": 44.4,
+      "prob_pass_mean_ge_050pt_pct": 47.8,
+      "prob_pass_net_gt_0_pct": 51.8,
+      "prob_survive_but_fail_pct": 7.9
+    },
+    "kill_12000": {
+      "prob_killed_pct": 14.7,
+      "prob_pass_mean_ge_050pt_pct": 61.7,
+      "prob_pass_net_gt_0_pct": 69.6,
+      "prob_survive_but_fail_pct": 23.5
+    },
+    "kill_15000": {
+      "prob_killed_pct": 5.7,
+      "prob_pass_mean_ge_050pt_pct": 63.5,
+      "prob_pass_net_gt_0_pct": 72.2,
+      "prob_survive_but_fail_pct": 30.8
+    },
+    "unstopped_120d_summary": {
+      "median_net_usd": 5750.0,
+      "p10_net_usd": -6224.0,
+      "p90_net_usd": 18957.0,
+      "median_max_dd_usd": -7498.0,
+      "p90_worst_dd_usd": -13285.0,
+      "p95_worst_dd_usd": -15439.0,
+      "mean_trades_in_120d": 94.5
+    }
+  },
+  "H1_with_extra_050pt_live_slip_net081pt": {
+    "kill_8000": {
+      "prob_killed_pct": 53.2,
+      "prob_pass_mean_ge_050pt_pct": 38.7,
+      "prob_pass_net_gt_0_pct": 42.6,
+      "prob_survive_but_fail_pct": 8.2
+    },
+    "kill_12000": {
+      "prob_killed_pct": 21.1,
+      "prob_pass_mean_ge_050pt_pct": 51.7,
+      "prob_pass_net_gt_0_pct": 60.1,
+      "prob_survive_but_fail_pct": 27.2
+    },
+    "kill_15000": {
+      "prob_killed_pct": 9.0,
+      "prob_pass_mean_ge_050pt_pct": 53.8,
+      "prob_pass_net_gt_0_pct": 63.2,
+      "prob_survive_but_fail_pct": 37.2
+    },
+    "unstopped_120d_summary": {
+      "median_net_usd": 3386.0,
+      "p10_net_usd": -8553.0,
+      "p90_net_usd": 16597.0,
+      "median_max_dd_usd": -8320.0,
+      "p90_worst_dd_usd": -14638.0,
+      "p95_worst_dd_usd": -17063.0,
+      "mean_trades_in_120d": 94.5
+    }
+  },
+  "H0_zero_gross_edge_net_minus035pt": {
+    "kill_8000": {
+      "prob_killed_pct": 72.5,
+      "prob_pass_mean_ge_050pt_pct": 20.4,
+      "prob_pass_net_gt_0_pct": 23.2,
+      "prob_survive_but_fail_pct": 7.1
+    },
+    "kill_12000": {
+      "prob_killed_pct": 40.2,
+      "prob_pass_mean_ge_050pt_pct": 30.3,
+      "prob_pass_net_gt_0_pct": 37.7,
+      "prob_survive_but_fail_pct": 29.5
+    },
+    "kill_15000": {
+      "prob_killed_pct": 22.5,
+      "prob_pass_mean_ge_050pt_pct": 32.4,
+      "prob_pass_net_gt_0_pct": 40.9,
+      "prob_survive_but_fail_pct": 45.1
+    },
+    "unstopped_120d_summary": {
+      "median_net_usd": -2107.0,
+      "p10_net_usd": -14015.0,
+      "p90_net_usd": 11144.0,
+      "median_max_dd_usd": -10725.0,
+      "p90_worst_dd_usd": -18506.0,
+      "p95_worst_dd_usd": -21182.0,
+      "mean_trades_in_120d": 94.5
+    }
+  }
+}

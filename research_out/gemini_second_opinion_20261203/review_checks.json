@@ -1,0 +1,84 @@
+{
+  "C4_fixed_latency_audit": {
+    "trades": 1264,
+    "base_close_entry_net_pt": 1.2404,
+    "same_exit_next_open_gg_plus_adj_pt": 1.222,
+    "full_resim_next_open_net_pt": 1.1654,
+    "full_resim_next_open_plus_1tick_pt": 0.9154
+  },
+  "C2_spxw_archive_weekday_counts": {
+    "pre_20220418": {
+      "0": 91,
+      "1": 10,
+      "2": 98,
+      "3": 7,
+      "4": 90
+    },
+    "post_20220516": {
+      "0": 208,
+      "1": 232,
+      "2": 229,
+      "3": 224,
+      "4": 223
+    }
+  },
+  "C2_did_weekday_natural_experiment": {
+    "pre_daily_0dte_201606_202204": {
+      "mwf_days": 869,
+      "mwf_mean_pt_per_day": 0.324,
+      "mwf_t": 0.86,
+      "tuethu_days": 600,
+      "tuethu_mean_pt_per_day": -0.641,
+      "tuethu_t": -1.35
+    },
+    "pre_daily_0dte_202006_202204": {
+      "mwf_days": 279,
+      "mwf_mean_pt_per_day": 1.33,
+      "mwf_t": 1.45,
+      "tuethu_days": 193,
+      "tuethu_mean_pt_per_day": -0.954,
+      "tuethu_t": -0.87
+    },
+    "post_daily_0dte_202205_202611": {
+      "mwf_days": 661,
+      "mwf_mean_pt_per_day": 0.528,
+      "mwf_t": 0.73,
+      "tuethu_days": 457,
+      "tuethu_mean_pt_per_day": 2.191,
+      "tuethu_t": 2.07
+    }
+  },
+  "C2_paired_straddle_vs_atr_same_sessions": {
+    "sessions": 1426,
+    "g6b_pt_per_day": 1.167,
+    "atr_pt_per_day": 1.123,
+    "paired_diff_pt_per_day": 0.044,
+    "paired_t": 0.16,
+    "disagree_sessions": 682,
+    "ratio_cutoffs": [
+      0.481,
+      0.593
+    ],
+    "by_strad_atr_tercile": {
+      "low_strad_over_atr": {
+        "days": 475,
+        "g6b_pt_per_day": 3.344,
+        "atr_pt_per_day": 2.091,
+        "diff_pt_per_day": 1.253
+      },
+      "mid_strad_over_atr": {
+        "days": 476,
+        "g6b_pt_per_day": 0.086,
+        "atr_pt_per_day": 0.101,
+        "diff_pt_per_day": -0.015
+      },
+      "high_strad_over_atr": {
+        "days": 475,
+        "g6b_pt_per_day": 0.075,
+        "atr_pt_per_day": 1.179,
+        "diff_pt_per_day": -1.104
+      }
+    },
+    "monthly_corr_g6b_vs_0dte_es_vol_ratio": -0.042
+  }
+}

@@ -1,5 +1,5 @@
 [Unit]
-Description=ES battle bot: pull today's Databento ES 1s bars (~$0.02) and replay the rule on them (report only, no broker)
+Description=ES G6B bot: pull today's Databento ES 1m bars (<$0.01) and replay G6B rule on them (report only, no broker)
 
 [Service]
 Type=oneshot
