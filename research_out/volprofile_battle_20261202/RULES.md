@@ -96,3 +96,11 @@ last print before 15:59 if neither is hit, cost $0.02/share round trip.
 **No development/sealed split:** none of these sessions was used to design anything, so the
 whole sample is one test, run once. The "4 of 5 years" bar becomes "both chronological halves
 positive". All other bars as in the rules and A1. Expect low power (about 91 sessions).
+
+## Amendment A2b (2026-12-02): measurement fix after the first SPY run, before any fixed result
+The first SPY run used trade prints as the price path. 18% of prints are >1c outside the recorded
+quote (quotes are ~250 ms conflated; late/odd prints up to $4.98 away), so single bad prints
+tripped stops/targets and made momentum win only 36% of symmetric trades. That run is discarded.
+Fix: price, momentum, the trade path and all outcomes use the quote mid ((bid+ask)/2, quotes with
+bid>0, ask>bid); volume counts only prints within $0.05 of the prevailing quote. Everything else
+as A2. Run once.
