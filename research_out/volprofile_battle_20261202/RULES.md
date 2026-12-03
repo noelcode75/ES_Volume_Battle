@@ -66,3 +66,19 @@ Reported, not deciding: early decisions only (t <= 11:00), event counts, minimum
 Resting orders below the best price (no book depth); ES only to 11:10 ET; option strikes as
 levels are a stand-in for the underlying's own levels; tick-rule signing on 1-s bars is
 approximate. A NO-GO here closes this form of the idea, not every possible form.
+
+## Amendment A1 (2026-12-02, written after the hit-rate verdict, before any trading run)
+Owner: read ES AND trade ES; a low win rate can still pay if wins are larger than losses.
+- **Trades:** every ES-arm battle event (development) is a trade in ES itself. Entry = ES 1-s close
+  of the second before the decision. Stop S in {2, 4, 6} pts, target = S x M, M in {1, 2, 3, 5}
+  (12 shapes). Path = ES 1-s high/low from the decision; if stop and target are touched in the
+  same second, the stop counts. No hit by 11:10 ET -> exit at the 11:10 close (data end).
+  Cost 0.35 pt per round trip (1 tick slippage + commission). Result in ES points
+  ($50/pt ES, $5/pt MES).
+- **Signals:** P1 escalation, P2 net, P4 = momentum only on absorbed events (15-min move against the
+  net aggressor at the level), and momentum on all events as the baseline.
+- **Statistic:** mean net points per trade, standard error clustered by session.
+- **Bars:** t >= 3; above the 95th pct of max t over the 48 cells (4 signals x 12 shapes) under a
+  session-level random flip of direction (= random-direction entries at the same moments with the
+  same stop/target); >= 4 of 5 development years positive; for P1/P2/P4 also the mean minus
+  momentum's mean on the same events with t >= 2. Passing cells open the sealed block once (t >= 2).
