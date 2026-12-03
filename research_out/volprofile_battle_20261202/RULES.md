@@ -82,3 +82,17 @@ Owner: read ES AND trade ES; a low win rate can still pay if wins are larger tha
   session-level random flip of direction (= random-direction entries at the same moments with the
   same stop/target); >= 4 of 5 development years positive; for P1/P2/P4 also the mean minus
   momentum's mean on the same events with t >= 2. Passing cells open the sealed block once (t >= 2).
+
+## Amendment A2 (2026-12-02, before any SPY run): the SPY tape arm (S)
+Data: `data/recordings/tape/SPY/<date>/{trades,quotes}.jsonl.gz` (read-only; 2026-07-21 on;
+20260720 is empty). Every print is signed by the prevailing quote (last quote strictly before):
+at/above ask = buy, at/below bid = sell, otherwise vs the mid, at the mid by the tick rule.
+Levels = $0.10 price bins (about 1 SPX point). Decisions every 5 min 09:45..15:00 ET, window
+15 min, candidate levels within +-$0.80 of the last price; battle rule, P1, P2, P4 (momentum on
+absorbed events), momentum (15-min move of the last price) exactly as before.
+Outcomes on SPY itself: O1 first exit of +-$1.00 (about 10 SPX points), O2 direction to the
+close, O3 close vs the level. Trades in SPY: stop $0.20/0.40/0.60, target 1/2/3/5x, exit at the
+last print before 15:59 if neither is hit, cost $0.02/share round trip.
+**No development/sealed split:** none of these sessions was used to design anything, so the
+whole sample is one test, run once. The "4 of 5 years" bar becomes "both chronological halves
+positive". All other bars as in the rules and A1. Expect low power (about 91 sessions).
