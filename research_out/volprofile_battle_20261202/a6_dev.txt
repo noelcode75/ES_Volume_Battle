@@ -1,0 +1,18 @@
+built 3878/3918 sessions in 9.2 s -> /home/noel/repos/ES_Volume_Battle/research_out/volprofile_battle_20261202/a6_store
+develop: 3878 days, 23328 cells, 24 folds; loading done 1s
+A5 reproduced: True {'3.0': {'trades': 3856, 'ref_trades': 3856, 'pt': -0.26, 'ref_pt': -0.26}, '4.0': {'trades': 3466, 'ref_trades': 3466, 'pt': -0.105, 'ref_pt': -0.105}, '5.0': {'trades': 2962, 'ref_trades': 2962, 'pt': -0.36, 'ref_pt': -0.36}, '6.0': {'trades': 2500, 'ref_trades': 2500, 'pt': -0.178, 'ref_pt': -0.178}, '8.0': {'trades': 1637, 'ref_trades': 1637, 'pt': -0.507, 'ref_pt': -0.507}}
+walk-forward: {'battle': {'days': 2986, 'trades': 2238, 'daily_t': -0.29, 'usd_per_day': -1.81, 'usd_per_year': -456, 'pt_per_trade': -0.048, 'win_pct': 40.2, 'rr': 1.47, 'max_dd_usd': -29420, 'worst_day_usd': -418, 'total_usd': -5403}, 'benchmark': {'days': 2986, 'trades': 2986, 'daily_t': -1.82, 'usd_per_day': -15.06, 'usd_per_year': -3795, 'pt_per_trade': -0.301, 'win_pct': 37.8, 'rr': 1.51, 'max_dd_usd': -48828, 'worst_day_usd': -418, 'total_usd': -44968}} 3s
+  permutations 25/1000 (6s)
+  permutations 125/1000 (17s)
+  permutations 225/1000 (28s)
+  permutations 325/1000 (39s)
+  permutations 425/1000 (50s)
+  permutations 525/1000 (61s)
+  permutations 625/1000 (72s)
+  permutations 725/1000 (83s)
+  permutations 825/1000 (94s)
+  permutations 925/1000 (105s)
+permutation: {'n': 1000, 'actual_t': -0.291, 'null_mean': -1.691, 'null_sd': 1.009, 'z': 1.39, 'p': 0.0789}
+deflated Sharpe: {'candidate_daily_sharpe': 0.0197, 'null_max_mean': 0.0548, 'null_max_p95': 0.0662, 'p': 1.0} 115s
+PBO: {'splits': 12870, 'pbo': 0.135, 'median_logit': 1.475} 118s
+{"gates": {"A": {"perm_z": false, "perm_p": false, "pbo": true, "deflated_sharpe": false, "folds_positive": "False", "worst_day": true, "rr": true}, "A_pass": false, "B_pass": true, "C_pass": true}, "ABC_pass": false}

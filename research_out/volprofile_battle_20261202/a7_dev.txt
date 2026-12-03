@@ -1,0 +1,23 @@
+ATR pass 2s: 3878 sessions, 3858 with ATR20; building...
+built 3858 sessions in 25.3 s
+develop: 3858 days, 419904 cells; loaded 2s
+A6 check: {'common_days': 3858, 'cells': 23328, 'max_abs_diff_pt': 0.0}
+matrices ready 14s
+walk-forward: {'battle': {'days': 2986, 'trades': 819, 'daily_t': -1.75, 'usd_per_day': -5.52, 'usd_per_year': -1391, 'pt_per_trade': -0.403, 'win_pct': 42.5, 'rr': 1.16, 'max_dd_usd': -17188, 'worst_day_usd': -705, 'total_usd': -16483}, 'benchmark': {'days': 2986, 'trades': 1143, 'daily_t': -2.54, 'usd_per_day': -15.21, 'usd_per_year': -3833, 'pt_per_trade': -0.795, 'win_pct': 32.2, 'rr': 1.75, 'max_dd_usd': -48648, 'worst_day_usd': -780, 'total_usd': -45415}} 16s
+  permutations 8/1000 (37s)
+  permutations 88/1000 (238s)
+  permutations 168/1000 (437s)
+  permutations 248/1000 (634s)
+  permutations 328/1000 (830s)
+  permutations 408/1000 (1027s)
+  permutations 488/1000 (1225s)
+  permutations 568/1000 (1421s)
+  permutations 648/1000 (1617s)
+  permutations 728/1000 (1814s)
+  permutations 808/1000 (2011s)
+  permutations 888/1000 (2207s)
+  permutations 968/1000 (2402s)
+permutation: {'n': 1000, 'actual_t': -1.753, 'null_mean': -0.976, 'null_sd': 1.036, 'z': -0.75, 'p': 0.7822, 'random_entry_usd_per_year': {'mean': -747, 'p5': -2304, 'p95': 522}} 2480s
+deflated Sharpe: {'candidate_daily_sharpe': 0.0177, 'null_max_mean': 0.0665, 'null_max_p95': 0.075, 'p': 1.0} 2492s
+PBO: {'splits': 12870, 'pbo': 0.0541, 'median_logit': 2.08} 2598s
+{"gates": {"A": {"perm_z": false, "perm_p": false, "pbo": true, "deflated_sharpe": false, "folds_positive": false, "worst_day": true, "rr": true}, "A_pass": false, "B_pass": true, "C_pass": true}, "ABC_pass": false}

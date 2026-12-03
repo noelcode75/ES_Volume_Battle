@@ -1,0 +1,12 @@
+all 2020-26 sessions: 1507
+  TEST rule (whole-day edges, look-ahead)                    n  1403  +0.652 pt/tr  t +3.16
+  causal: edges = range so far                               n  1219  -0.005 pt/tr  t -0.02
+  causal: fixed +-8 window, never trimmed                    n  1441  -0.001 pt/tr  t -0.00
+  TEST trades where the edge trim did NOT bind at decision   n   515  -0.979 pt/tr  t -3.09
+  TEST trades where the future range mattered (trim binds)   n   888  +1.598 pt/tr  t +6.03
+ 2020-2022:
+  causal fixed +-8                                           n   523  -0.637 pt/tr  t -1.97
+  causal range so far                                        n   438  +0.058 pt/tr  t +0.17
+ 2023-2026:
+  causal fixed +-8                                           n   918  +0.362 pt/tr  t +1.40
+  causal range so far                                        n   781  -0.040 pt/tr  t -0.15

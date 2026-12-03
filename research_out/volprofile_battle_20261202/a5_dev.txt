@@ -1,0 +1,12 @@
+dev: 3878 sessions 20100607..20251231
+   k trades    /yr  win%   pt/tr      t     $/yr   maxDD$  worst$   yrs+
+ 3.0   3856  250.6  39.4  -0.260  -2.20   -3,257  -60,755    -318   4/16
+ 4.0   3466  225.2  42.9  -0.105  -0.90   -1,188  -34,863    -318   7/16
+ 5.0   2962  192.5  42.7  -0.360  -3.18   -3,465  -56,013    -318   3/16
+ 6.0   2500  162.5  46.3  -0.178  -1.65   -1,447  -26,355    -318   5/16
+ 8.0   1637  106.4  43.2  -0.507  -5.10   -2,696  -43,338    -318   1/16
+luck_bar_t -0.57
+random_time_momentum {"mean_pt": -0.282, "p5": -0.439, "p95": -0.12}
+measurement_check {"decisions": 17906, "score_corr": 0.903, "mom_same_pct": 100.0, "k3": {"sec_rate_pct": 24.7, "min_rate_pct": 15.2, "both_of_either_pct": 57.3}, "k4": {"sec_rate_pct": 6.2, "min_rate_pct": 3.6, "both_of_either_pct": 50.2}, "k5": {"sec_rate_pct": 1.5, "min_rate_pct": 0.8, "both_of_either_pct": 45.0}, "k6": {"sec_rate_pct": 0.3, "min_rate_pct": 0.1, "both_of_either_pct": 37.9}, "k8": {"sec_rate_pct": 0.0, "min_rate_pct": 0.0, "both_of_either_pct": 33.3}}
+k_star 4.0
+k_star_beats_luck_bar false

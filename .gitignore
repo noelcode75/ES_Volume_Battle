@@ -3,3 +3,8 @@ __pycache__/
 # derived caches (rebuild in ~1 min with vpb/extract.py, es_trade.py, spy.py, tune.py)
 *.pkl
 *.parquet
+data/
+.venv/
+live_out/
+research_out/volprofile_battle_20261202/a6_store*/
+research_out/volprofile_battle_20261202/a7_store/

@@ -107,3 +107,88 @@ ES 2025-26 sessions are now OPENED (spent).
   and its story (absorption) is contradicted by the decomposition. NOT CONFIRMED; not a trading rule.
   Lead for a forward test only: "follow the 30-min move when a level within +-8 pts carries a strong
   two-sided battle (k=3)".
+
+## Correction (2026-12-02, post-hoc, found while building the paper bot): A3 and version B are LOOK-AHEAD — NO-GO
+The ES level grid in `vpb/tune.py` (and `vpb/extract.py`) starts at floor(session low) - 2 and ends at the session
+high, so the candidate levels within +-8 pts of price are TRIMMED by the 09:30-11:10 range, including the part
+that has not happened yet at the decision. Zero-volume levels the day reaches later stay in the average, so the
+battle score (and k = 3) is more often met on days that go on to trend away: the score knows the future.
+`bot/rule.py` reproduces the test exactly with whole-day edges (1,507/1,507 sessions, `bot/backtest.py`), then
+removes the look-ahead (`vpb/lookahead_check.py`, `lookahead_check.txt`), 2020-26, one trade a day, after 0.35 pt:
+| rule | trades | pt/trade | t |
+|---|---|---|---|
+| as tested (whole-day edges) | 1,403 | +0.652 | +3.16 |
+| ... trades where the future range changed the candidate levels | 888 | +1.598 | +6.03 |
+| ... trades where it did not | 515 | -0.979 | -3.09 |
+| causal, edges = range so far | 1,219 | -0.005 | -0.02 |
+| causal, fixed +-8 window | 1,441 | -0.001 | -0.00 |
+The A3 walk-forward "pass", version A, version B and the "momentum on strong battles" observation all rest on
+this leak. **Version B is not a lead.** The earlier NO-GO verdicts stand (a leak can only flatter a result).
+
+## Amendment A5 result — whole day, tighter thresholds, owned 1-minute bars: NO-GO (development); 2026 NOT opened
+`vpb/a5_fullday.py --phase dev`, `results_a5_dev.json`, `a5_dev.txt`. 3,878 NYSE sessions 2010-06..2025-12,
+decisions every 5 min 10:00-14:50 ET, one trade a day, stop 6 / target 12 / out 14:59, 0.35 pt cost, no look-ahead.
+| k | trades/yr | max DD $ | years + | win % | pt/trade | t | $/yr (1 ES) |
+|---|---|---|---|---|---|---|---|
+| 3 | 251 | -60,755 | 4/16 | 39.4 | -0.260 | -2.20 | -3,257 |
+| 4 | 225 | -34,863 | 7/16 | 42.9 | -0.105 | -0.90 | -1,188 |
+| 5 | 193 | -56,013 | 3/16 | 42.7 | -0.360 | -3.18 | -3,465 |
+| 6 | 163 | -26,355 | 5/16 | 46.3 | -0.178 | -1.65 | -1,447 |
+| 8 | 106 | -43,338 | 1/16 | 43.2 | -0.507 | -5.10 | -2,696 |
+- Deciding condition (1) fails: k* = 4 (best dev t, -0.90) is below the random-direction luck bar (t -0.57; random
+  directions at the same moments lose the cost). Conditions (2)-(3) cannot rescue it, so the verdict is NO-GO
+  without the hold-out; 2026 stays unopened for a future idea unless the owner asks to run it.
+- Momentum at a random time of day (one trade a day) makes -0.28 pt/trade (5-95%: -0.44 .. -0.12). k = 4 is barely
+  above that band; no threshold makes money. A tighter battle does not select better trades: k = 8 is the worst.
+- Measurement check (2020-25, 10:00-11:05, 17,906 decisions): 1-minute vs 1-second score correlation 0.90,
+  momentum sign identical; the 1-minute score is lower (k >= 3 flagged on 15% vs 25% of decisions) and the two agree on
+  57% of the k >= 3 flags (45% at k >= 5). So the 1-minute version is a coarser but related measure; a 1-second
+  whole-day test would need bought data (~$119 RTH).
+
+## Amendment A6 result — deep whole-day funnel: NO-GO (Gate A fails); 2026 stays SEALED
+`vpb/a6_funnel.py build|develop`, `results_a6_dev.json`, `a6_dev.txt`. **Correction to the A6 text: the registered grid
+has 23,328 cells (6x3x3x3x4x4x3x3), not 46,656 (arithmetic slip in the rules; the dimensions are as registered).**
+Benchmark grid 216 cells. 3,878 development days (40 short sessions skipped). A5's five cells reproduced exactly inside
+the matrix. 7,558 cells pass the hard constraints on all development.
+**Walk-forward of the procedure, 24 half-year folds 2014H1-2025H2 (2,986 days), 1 ES, after 0.35 pt cost:**
+| | max DD $ | worst day $ | folds + | trades | win % | R:R | pt/trade | daily t | $/yr |
+|---|---|---|---|---|---|---|---|---|---|
+| battle procedure | -29,420 | -418 | 41.7% | 2,238 | 40.2 | 1.47 | -0.048 | -0.29 | -456 |
+| benchmark (momentum, no volume) | -48,828 | -418 | – | 2,986 | 37.8 | 1.51 | -0.301 | -1.82 | -3,795 |
+- **Gate A FAILS:** permutation z 1.39 (p 0.079, 1,000 runs of the whole walk-forward with random direction flips);
+  deflated-Sharpe p 1.00 (final cell's daily Sharpe 0.020 vs the grid's luck bar 0.055 mean / 0.066 p95); folds positive
+  41.7% (< 70%). Passes: PBO 0.135, worst day -$418, R:R 1.47.
+- Gate B passes (drawdown shallower than the benchmark's). Gate C passes: battle - benchmark +$13.25/day, P 0.913. The
+  battle filter loses LESS than plain momentum at the same times, but it does not make money: it is a better loser.
+- By year (battle / benchmark $): 2014 -4,280/-6,740; 2015 +515/+2,375; 2016 +5,070/-4,080; 2017 -2,912/-2,032;
+  2018 -1,720/-3,928; 2019 -6,655/-9,545; 2020 -2,442/-2,305; 2021 -4,295/-9,930; 2022 -5,110/-2,875;
+  2023 +4,135/-8,178; 2024 +5,695/+13,367; 2025 +6,597/-11,098. Volatility terciles ($/day): low -6.93, mid -3.45,
+  high +4.94 (benchmark -16.31 / -5.55 / -23.31).
+- The procedure settled on follow-momentum all-day cells (k 5-6). The full-development pick: k 5, W 30, R +-12, width 0.5,
+  follow momentum, all day, stop 8 / target 24: raw daily t 1.23, +$2,133/yr, smoothed 0.33 (a spike: its neighbours are
+  worse). The 2023H2-2025H2 folds were all positive with it; a 2.5-year run inside 12 years is what the permutation null
+  produces (z 1.39).
+- Marginals (best smoothed t): follow momentum 0.33 > follow aggressor -0.39 > fade aggressor -1.16 > fade momentum -1.84;
+  tighter k does not help monotonically (k 5 best, k 8 worst); wider stops and 3x targets do best (fewer cost-eaten exits).
+- Per the A6 rule the hold-out (Gate D) is opened only if Gates A-C pass: **2026 remains sealed.**
+
+## Amendment A7 result — risk-management funnel: NO-GO (Gate A fails, worse than A6); 2026 stays SEALED
+`vpb/a7_funnel.py build|develop`, `results_a7_dev.json`, `a7_dev.txt`. 419,904 cells (A6 x fixed/vol-scaled exits x
+none/breakeven/trailing x all/mid+high/high regime gate), benchmark 3,888. 3,858 days (first 20 lack ATR20). All 23,328 A6
+cells reproduced exactly inside A7 (max difference 0.0). 204,637 cells feasible on all development. Run 43 min, 108 threads.
+**Walk-forward of the procedure, 24 half-year folds 2014H1-2025H2, 1 ES, after 0.35 pt cost:**
+| | max DD $ | worst day $ | folds + | trades | win % | R:R | pt/trade | daily t | $/yr |
+|---|---|---|---|---|---|---|---|---|---|
+| battle + risk management | -17,188 | -705 | 16.7% | 819 | 42.5 | 1.16 | -0.403 | -1.75 | -1,391 |
+| benchmark (momentum + same RM grid) | -48,648 | -780 | – | 1,143 | 32.2 | 1.75 | -0.795 | -2.54 | -3,833 |
+| (A6, no RM, for reference) | -29,420 | -418 | 41.7% | 2,238 | 40.2 | 1.47 | -0.048 | -0.29 | -456 |
+- **Gate A FAILS:** permutation z **-0.75** (p 0.78): the procedure did WORSE than the same risk management applied to random-
+  direction entries (random-entry control: mean -$747/yr, 5-95% -$2,304 .. +$522); deflated-Sharpe p 1.00 (final cell 0.018
+  vs luck bar 0.067 / p95 0.075); folds positive 16.7%. Passes: PBO 0.054, worst day, R:R. Gates B and C pass (shallower than
+  and +$9.69/day better than the momentum benchmark): again a better loser, not a winner.
+- The regime gate did not carry out of sample: the procedure mostly chose "high-volatility only" (15 of 24 folds), and lost on
+  high-volatility days too (-$5.79/day; low -$3.48, mid -$7.29). A6's report-only "+$4.94/day in the high tercile" was noise.
+- Risk management lowered the drawdown (-$17k vs -$29k) by trading less (819 vs 2,238 trades) and raised the loss per trade.
+  Trailing stops were the worst management (best smoothed t 0.39 vs 0.82 none / breakeven); vol-scaled exits no better
+  than fixed. Best hindsight cell (k 4, W 30, R 12, width 2, follow momentum, vol stop 0.18 x ATR, target 3x, mid+high gate):
+  raw daily t 2.41, +$3,755/yr, smoothed 0.35 (isolated); below the grid's luck bar (t ~4.7 at daily Sharpe 0.075).
