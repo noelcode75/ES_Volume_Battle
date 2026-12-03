@@ -104,3 +104,21 @@ tripped stops/targets and made momentum win only 36% of symmetric trades. That r
 Fix: price, momentum, the trade path and all outcomes use the quote mid ((bid+ask)/2, quotes with
 bid>0, ask>bid); volume counts only prints within $0.05 of the prevailing quote. Everything else
 as A2. Run once.
+
+## Amendment A3 (2026-12-02, before any run): tune on past years, apply to untuned years (ES)
+Owner: tune on a few years, then apply to years not used for tuning.
+- **Grid (7,776 cells):** window W in {10, 15, 30} min; battle multiple k in {1.5, 2, 3};
+  level width in {0.5, 1, 2} pts; candidate range in {+-4, +-8} pts; minimum one-sidedness
+  |B-S|/(B+S) in {0, 0.2}; signal in {P1, P2, P4} x {follow, fade}; 12 stop/target shapes of A1.
+  Decisions every 5 min 09:45..11:05 ET, exit by 11:10, cost 0.35 pt, same event rule as before
+  (level with the largest min(bull/mB, bear/mS), requiring it >= k). Escalation = last 5-min bin
+  minus the mean of the earlier bins of the window. P4 = momentum over W on absorbed events.
+- **Tuner:** pick the cell with the highest session-clustered t of mean net points per trade on
+  the tuning years, among cells with >= 300 trades there.
+- **Deciding test, walk-forward:** for each year Y in 2023, 2024, 2025, 2026 (to 2026-11-11), tune
+  on 2020..Y-1 and trade Y with the chosen cell. Pass = pooled out-of-sample mean > 0 with
+  t >= 2.0, >= 3 of 4 years positive, AND better than the benchmark tuner below on the same years.
+- **Benchmark tuner (no volume information):** same procedure, cells = {momentum over W, fade
+  momentum over W} x 12 shapes x W at every decision.
+- **Reported:** fixed cell tuned on 2020-22 applied to 2023-24 and 2025-26; out-of-sample results
+  of the top-20 tuning cells. This is the first and only opening of the ES 2025-26 sessions.
