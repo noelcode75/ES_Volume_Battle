@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from extract import pick_battle, predictors
 from analyze import cl_ols
 
-TAPE = "data/recordings/tape/SPY"
+TAPE = "/srv/SanDisk128GB/pool/live_and_paper_recordings/recordings/tape/SPY"  # read-only: Vertical_3Bag tape recordings
 O = "research_out/volprofile_battle_20261202"
 SHAPES = [(s, s * m) for s in (0.2, 0.4, 0.6) for m in (1, 2, 3, 5)]
 COST = 0.02
