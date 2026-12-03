@@ -81,3 +81,29 @@ fixed run (quote mid) was run once.
   momentum (-0.07 to +0.02 pt, |t| <= 0.9). The SPY lean is about what 48 shapes on 86 sessions
   produce by chance.
 - Detectable here: roughly 4-5 points of hit rate, so only a large effect could have shown.
+
+## Amendment A3 result — tune on past years, apply to later years (ES): PASSES THE BAR, FAILS THE CHECKS
+`vpb/tune.py`, `results_tune.json`; checks `vpb/tune_checks.py`, `tune_checks.txt` (post-hoc, decide nothing).
+ES 2025-26 sessions are now OPENED (spent).
+- **Walk-forward (deciding, as registered):** every year the tuner picked the same family: strong battle
+  (k=3, both sides >= 3x the average level) within +-8 pts, 30-min window, and price moved AGAINST the
+  heavier aggressor (absorption) -> follow price, stop 6, target 6 or 12. Out-of-sample 2023-26:
+  +0.50 pt/trade after 0.35 pt cost (+$25/ES contract), t 2.44, 1,435 trades, 4/4 years positive
+  (2023 +0.37, 2024 +0.16, 2025 +0.55, 2026 +1.30). Benchmark tuner (momentum only, no volume):
+  -0.18 pt/trade. **PASS as written.**
+- **Checks (post-hoc):**
+  1. Isolated ridge: of 24 neighbours (width, window, range, k), only the chosen cell and its 0.5-pt
+     twin are positive out of sample; every k=2 and every 15-min variant loses.
+  2. Cost-fragile: the fixed cell (6/12) is +0.42 pt OOS (t 1.77); +0.15 pt more cost -> t 1.13;
+     +0.35 pt -> zero. A 6-pt stop in a fast market can easily slip more than one tick.
+  3. Absorption is NOT the mechanism: on the same strong-battle decisions, momentum where price
+     FOLLOWED the aggressor did better out of sample (+0.74, t 4.08) than where it absorbed it (+0.42).
+     Momentum on all strong-battle decisions: +0.64 OOS (t 4.01), positive in all 7 years 2020-26,
+     while momentum on all decisions loses (-0.21). That is a different, simpler hypothesis found
+     after looking at 2023-26: it cannot be claimed from these data, only tested on new data.
+  4. One trade a day (first signal): +0.50 OOS, t 1.70, 2021 and 2024 negative.
+  5. The gain sits in the early decisions; 10:45-11:05 decisions lose out of sample.
+- **Verdict:** the registered test passed narrowly, but the result is an isolated, cost-sensitive cell
+  and its story (absorption) is contradicted by the decomposition. NOT CONFIRMED; not a trading rule.
+  Lead for a forward test only: "follow the 30-min move when a level within +-8 pts carries a strong
+  two-sided battle (k=3)".
