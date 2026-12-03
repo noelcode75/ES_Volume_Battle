@@ -12,7 +12,7 @@ Start with `README.md`, then `research_out/volprofile_battle_20261202/RULES.md` 
   (0,1,56,57) and do not disturb the Vertical_3Bag trading day (08:00-16:20 ET weekdays).
 - Report risk first (drawdown, worst day, years positive), not only P&L. Owner's day-loss limit
   elsewhere is $2,000.
-- No GitHub remote yet: ask the owner before creating one or pushing.
+- GitHub: `origin` = git@github.com:noelcode75/ES_Volume_Battle.git (branch main). Commit and push only when the owner says so.
 
 ## Known traps
 - All ES data 2020-01..2026-11-11 has been opened; any further ES "test" on it is in-sample.
