@@ -49,3 +49,20 @@ Resting orders below the best price (book depth: not owned); ES after 11:10 (not
 single-print aggressor side for ES (only 29 days); the SPY tape (about 95 sessions: too short
 to beat these sample sizes, not run). Other thresholds or windows were NOT tried: a search over
 them would only find luck at these sample sizes.
+
+## Amendment A1 result — trading ES itself on ES's own levels: NO-GO (all 48 cells lose)
+`vpb/es_trade.py`, `results_es_trade.json`. 14,512 development trades (1,256 sessions), entry at the
+battle, stop 2/4/6 pts, target 1x/2x/3x/5x the stop, out by 11:10, cost 0.35 pt round trip.
+- Every cell loses after cost: -0.14 to -0.51 pt a trade (-$7 to -$25 per ES contract); no year
+  positive in more than 2 of 5 years for any cell.
+- Before cost the signals earn about 0 to +0.2 pt a trade, the same as momentum on the same events
+  (P2 minus momentum: -0.07 to +0.02 pt, |t| <= 0.9; P1 is WORSE than momentum, down to -0.24 pt, t -2.3).
+- Low-win-rate shapes (target 5x the stop, win 20-38%) lose too: the winners are not bigger than
+  the stop structure pays for, because the entries carry no information about how far price runs.
+- Random-direction entries at the same moments, same shapes: 95th pct of the best cell's t = -1.35
+  (random trades lose the cost, as they must). No signal cell is above it except momentum's widest shapes,
+  which are still negative.
+- P4 (momentum on absorbed events) cannot be compared with momentum on its own events (identical by
+  construction); against random direction it also loses.
+Reading: a stop/target can only multiply an edge, never create one. These entries are random-direction
+entries in disguise, so every shape pays the cost and nothing more.
