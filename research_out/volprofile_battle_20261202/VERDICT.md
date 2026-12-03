@@ -66,3 +66,18 @@ battle, stop 2/4/6 pts, target 1x/2x/3x/5x the stop, out by 11:10, cost 0.35 pt 
   construction); against random direction it also loses.
 Reading: a stop/target can only multiply an edge, never create one. These entries are random-direction
 entries in disguise, so every shape pays the cost and nothing more.
+
+## Amendment A2/A2b result — SPY tape (read SPY, trade SPY): NO-GO
+`vpb/spy.py`, `results_spy.json`. 86 sessions 2026-07-21..2026-12-02, 5,013 battle events, prints
+signed by the prevailing quote. First run DISCARDED (bad prints in the price path, see A2b); the
+fixed run (quote mid) was run once.
+- Hit-rate cells (6): best = P2 net side on the 10-point break, 52.1% vs 50.0% drift-matched,
+  incremental t +1.70 (bar 3.0, luck 2.66). Both halves positive, but not significant.
+- Trading cells (48, cost $0.02/share): best = P2, stop $0.40 / target $2.00, +$0.051/share
+  (~$5 per 100 shares), win 23%, t 1.94, both halves positive, beats momentum by $0.031 (t 1.66).
+  Below the random-direction luck bar (2.06) and t 3.0. P1 (escalation) and P4 (absorption) lose
+  or are flat; P1 is no better than momentum on any shape.
+- Context: the same P2 rule on 1,256 ES development sessions (2020-24) added nothing over
+  momentum (-0.07 to +0.02 pt, |t| <= 0.9). The SPY lean is about what 48 shapes on 86 sessions
+  produce by chance.
+- Detectable here: roughly 4-5 points of hit rate, so only a large effect could have shown.
