@@ -10,6 +10,13 @@ Start with `README.md`, then `research_out/gemini_second_opinion_20261203/{RULES
 - Report risk first (drawdown, worst day, years positive), not only P&L. Owner's day-loss limit is `$2,000`.
 - GitHub: `origin` = `git@github.com:noelcode75/ES_Volume_Battle.git` (branch `main`). Commit and push only when the owner says so.
 
+## Research breadth (lessons from the G6B miss, 2026-12-03)
+Claude's VPB/ONC work found nothing. Carbon found G6B by sweeping canonical families across the whole `Dataset_Library`. The cause was a narrow search angle, not too strict a bar. Full write-up: `research_out/claude_review_20261203/LESSONS_FROM_G6B_MISS.md`. Before going deep on any idea:
+- Run a zero-tuning **baseline sweep of canonical strategy families** and report it by year. The owner's idea must beat these baselines, and a baseline may itself be the lead.
+- Validate proxies **where the signal fires**, not on average; volatility-normalise all units; check data-forced design choices against other datasets.
+- Outcomes are GO / NO-GO / **FORWARD-TEST LEAD**; state the maximum reachable t for the sample before the run.
+- When a family fails, change the angle (data, instrument, mechanism, horizon), not the grid size.
+
 ## Known traps
 - All `2020–2026` ES and SPXW archives on this server have been opened; only the live forward paper record from `2026-12-03` onward is genuinely unseen.
 - **Look-ahead in level grids (`VPB`):** never size a grid with the full session's low/high; always test causal incremental state against bar-truncation checks.

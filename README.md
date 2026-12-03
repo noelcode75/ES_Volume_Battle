@@ -57,3 +57,5 @@ Motivating hypothesis (formally marked **UNRESOLVED** after peer review—see di
    - IBKR 24-h ES 1-minute bars `2024-09..2026-12`; `0 of 8` overnight hypotheses flagged.
 3. **VPB Volume-Profile Battle Study (2026-12-02, `research_out/volprofile_battle_20261202/`, `vpb/`):**
    - Amendments `A1–A7` (`419,904` cells) + `lookahead_check.py`: **CLOSED / NO-GO** (`-0.005 pt/trade` once look-ahead removed).
+4. **Lessons from the G6B miss (2026-12-03, `research_out/claude_review_20261203/LESSONS_FROM_G6B_MISS.md`):**
+   - Why Claude's narrow search (owner hypothesis only, fixed-point stops, pooled 2010–25, proxy validated on average) missed what Carbon's broad baseline sweep found. These are research-breadth habits for future work.
