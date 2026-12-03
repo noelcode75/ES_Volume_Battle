@@ -1,0 +1,7 @@
+A o1: momentum hit when aggressor followed 0.517, when absorbed 0.512, diff -0.55 pts t -0.71 (n 30290, absorbed share 0.34)
+A o2: momentum hit when aggressor followed 0.509, when absorbed 0.516, diff +0.67 pts t +0.92 (n 35877, absorbed share 0.33)
+A o3: momentum hit when aggressor followed 0.547, when absorbed 0.540, diff -0.69 pts t -0.94 (n 35920, absorbed share 0.33)
+E o1: momentum hit when aggressor followed 0.523, when absorbed 0.516, diff -0.76 pts t -0.71 (n 14708, absorbed share 0.33)
+E o2: momentum hit when aggressor followed 0.520, when absorbed 0.532, diff +1.20 pts t +1.05 (n 15394, absorbed share 0.33)
+E o3: momentum hit when aggressor followed 0.546, when absorbed 0.557, diff +1.13 pts t +0.99 (n 15397, absorbed share 0.33)
+tick rule vs recorded aggressor: 29 days, per-second corr median 0.67, sign agreement median 0.72
