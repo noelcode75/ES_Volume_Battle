@@ -1,0 +1,68 @@
+# Volume-profile "battle at a level" study (VPB) — RULES (written before any result)
+
+Date: 2026-12-02. Owner request: not the static volume profile, but how it CHANGES: buyers and
+sellers both arriving in size at one price level, fighting over it; read early who is winning,
+to call the direction and where price lands.
+
+Code: `vpb/` (repo root). Outputs: this folder. No trading file, config, bot or timer is touched.
+
+## Data
+- **Options arm (A):** `/srv/ticks2tb/tickfeat/v1/trades_signed/<date>.parquet` (SPXW 0DTE,
+  every print, Lee-Ready sign, mid-implied delta). Filter: `cclass == 0`, `sign != 0`, finite
+  delta, `|strike - F| <= 40` at the print (strike-coverage look-ahead guard, R04).
+  The "level" is the strike K (5-pt grid). Directional delta flow of a print = `sign * size * delta`
+  (put delta negative, so a bought put is bearish). Bull volume at K = sum of positive flow,
+  bear volume at K = sum of |negative flow|.
+- **ES arm (E):** Databento ES 1-second OHLCV, 09:30-11:10 ET only
+  (`.../converted_futures_bars_btc_ticks__Databento/ticks/ES_1s`). Side by the tick rule on the
+  1-s close (up = buy, down = sell, unchanged = previous sign). Each second's volume is spread
+  evenly over the 0.25 ticks in [low, high], then summed into 1-point levels (floor).
+  The tick rule is checked against the 29 ES trade-by-trade days with recorded aggressor side
+  (`ES_trades`), reported, not a gate.
+- **Outcomes (both arms):** SPX parity spot `F` from `/srv/ticks2tb/tickfeat/v1/spot/<date>.npz`
+  (1-s grid, to the close). ES levels are mapped to SPX by the basis at decision time
+  (`ES close - F`).
+
+## Periods
+Development: sessions before 2025-01-01. Sealed: 2025-01-01 on, opened ONCE and only for cells
+that pass every development bar. Not opened otherwise.
+
+## Decisions and the event ("battle")
+- Bins of 5 minutes. Decision instants t: A every 5 min 09:45..14:30 ET; E every 5 min
+  09:45..11:10 ET. Window W = the 15 min before t (three bins).
+- Candidate levels: A strikes with |K - F_t| <= 25; E levels within +-8 pts of the ES price.
+- Let mB, mS = mean bull / bear volume over candidate levels in W. A level is a **battle** if
+  bull(W) >= 2*mB AND bear(W) >= 2*mS (both sides concentrated there). At each t keep at most
+  one battle: the level with the largest min(bull/mB, bear/mS). Requires mB, mS > 0.
+
+## Predictors (fixed, nothing tuned)
+- **P1 escalation (the change in the profile):** sign of
+  (bull_last5 - mean(bull of the two earlier bins)) - (bear_last5 - mean(bear of the two earlier bins)).
+- **P2 net:** sign(bull(W) - bear(W)).
+- **P3 absorption:** aggressor = sign(bull(W) - bear(W)); price move over W = F_t - F_{t-15m}.
+  If aggressor * move <= 0 (price did not follow the aggressor), predict -aggressor; else no call.
+- Baselines: momentum = sign(F_t - F_{t-15m}); always up; for O3 also "side now" = sign(F_t - K).
+
+## Outcomes
+- **O1 break:** sign of the first exit of F from [F_t - 10, F_t + 10] before the close (no exit = dropped).
+- **O2 direction to the close:** sign(close - F_t).
+- **O3 landing vs the contested level:** sign(close - K) (K in SPX points).
+
+## Statistics and bars (per cell = arm x predictor x outcome: 2 x 3 x 3 = 18 cells)
+For each cell, per event y = outcome (+1/-1), p = prediction.
+1. **Hit edge:** hit rate minus drift-matched hit (predicted-up share x P(up) + predicted-down
+   share x P(down), from the same events). Must be >= 2 points.
+2. **Incremental over momentum (deciding test):** OLS of y on [1, momentum, p] (O3 also on
+   side-now), standard error clustered by session. t(p) >= 3.0.
+3. **Years:** the incremental coefficient positive in >= 4 of 5 development years (2020-2024).
+4. **Luck across the family:** session-level sign-flip permutation of p (all events of a session
+   flipped together), 1,000 draws, max |t| over the 18 cells; the cell's t must exceed the 95th
+   percentile.
+A cell passing 1-4 on development is opened once on the sealed block and must keep t >= 2.0 with
+the same sign. Otherwise the verdict is NO-GO for that cell.
+Reported, not deciding: early decisions only (t <= 11:00), event counts, minimum detectable effect.
+
+## What this cannot see
+Resting orders below the best price (no book depth); ES only to 11:10 ET; option strikes as
+levels are a stand-in for the underlying's own levels; tick-rule signing on 1-s bars is
+approximate. A NO-GO here closes this form of the idea, not every possible form.
