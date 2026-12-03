@@ -4,7 +4,9 @@ Date created: 2026-12-03 (10:05 ET, during session 1; zero `bot/` or `ops/` file
 References:
 - `research_out/claude_review_20261203/REVIEW_OF_G6B.md`
 - `research_out/claude_review_20261203/REVIEW_OF_RESPONSE.md`
+- `research_out/claude_review_20261203/REVIEW_OF_AMENDMENTS.md`
 - `research_out/gemini_second_opinion_20261203/trial_power_bootstrap.json`
+- `research_out/gemini_second_opinion_20261203/{RULES_10AM_SLIPPAGE.md, SLIPPAGE_10AM_AUDIT.md, es1s_10am_slippage_audit.json}`
 
 ---
 
@@ -57,7 +59,7 @@ With ~199 trades/year (`mean 94.5` trades in 120 sessions) and fat right-tail sk
   2. `bot/broker.py`: Added `if self.my_fills(): skip("already traded today")` in `Broker.enter()` to block double-entry after a mid-day restart following an earlier closed trade.
   3. `bot/sessions.py`: Added `NYSE_EARLY_CLOSES` (`13:00 ET` half-days) to skip early-close days.
   4. `bot/run.py`: Added `check_trial_drawdown` and `--max-trial-dd 8000.0`.
-- **Provenance of Session `2026-12-03`:** Process `PID 924526` started at `09:20:00 ET` on **pre-Amendment-B1 code** (locked `SPXP_recorder:snap_0002_093502.json = 45.95 pt`, entered `LONG 1 ESZ6` at `10:00:03 ET` @ `7384.75`, OCA `stop 7352.75` + `20:00 UTC` time-exit). Because B1 occurred during market hours before the no-in-session-edits rule was adopted, session `2026-12-03` will be tagged `"pre-amendment-B1"` in provenance notes after `15:30 ET`. No signal math changed.
+- **Provenance of Session `2026-12-03`:** Process `PID 924526` started at `09:20:00 ET` on **pre-Amendment-B1 code** (locked `SPXP_recorder:snap_0002_093502.json = 45.95 pt`, entered `LONG 1 ESZ6` at `10:00:03 ET` @ `7384.75`, OCA `stop 7352.75` + `20:00 UTC` time-exit). Because B1 occurred during market hours before the no-in-session-edits rule was adopted, session `2026-12-03` will be tagged `"pre-amendment-B1"` in provenance notes after `15:30 ET` (or `"mixed pre/post-B1"` if `esvb-bot.service` restarts mid-session today, per `REVIEW_OF_AMENDMENTS.md §4`). No signal math changed.
 
 ### Amendment B2 — Pre-Registered 2026-12-03 10:05 ET (To Be Applied ONLY After `15:30 ET` Today; Effective 2026-12-04)
 - **Issue identified in `REVIEW_OF_RESPONSE.md §5`:** In `bot/run.py:520-523`, `check_trial_drawdown` currently returns exit code `7` *before* `Broker.verify_account()`, `close_stale()`, and adopted-position flattening run. If an earlier session crashed after `15:00 ET` leaving a stale ES position open on the exact day cumulative drawdown crosses `-$8,000`, exiting early would leave the stale position unclosed.

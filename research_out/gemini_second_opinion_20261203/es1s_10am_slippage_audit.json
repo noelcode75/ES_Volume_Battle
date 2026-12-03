@@ -1,0 +1,76 @@
+{
+  "es1s_trades_matched": 1011,
+  "base_0959_close_fill": {
+    "sessions": 1609,
+    "trades": 1269,
+    "pt_per_trade": 1.312,
+    "daily_t": 2.24,
+    "sharpe": 0.89,
+    "usd_per_yr": 13037,
+    "max_dd_usd": -14342,
+    "worst_day_usd": -1618,
+    "years_positive": "7/7"
+  },
+  "realistic_es1s_t_plus_3s_fill": {
+    "sessions": 1609,
+    "trades": 1269,
+    "pt_per_trade": 1.302,
+    "daily_t": 2.23,
+    "sharpe": 0.88,
+    "usd_per_yr": 12941,
+    "max_dd_usd": -15422,
+    "worst_day_usd": -1623,
+    "years_positive": "7/7"
+  },
+  "skip_1000_start_1005_realistic_fill": {
+    "sessions": 1609,
+    "trades": 1265,
+    "pt_per_trade": 1.037,
+    "daily_t": 1.79,
+    "sharpe": 0.71,
+    "usd_per_yr": 10275,
+    "max_dd_usd": -15198,
+    "worst_day_usd": -1623,
+    "years_positive": "7/7"
+  },
+  "slot_1000_analysis": {
+    "trades_at_1000": 320,
+    "share_of_all_trades_pct": 25.2,
+    "adverse_drift_all_1000": {
+      "n": 320,
+      "mean_pt": 0.3289,
+      "median_pt": 0.2658,
+      "p90_pt": 2.267,
+      "max_pt": 16.47
+    },
+    "adverse_drift_1000_macro_days": {
+      "n": 90,
+      "mean_pt": 0.4738,
+      "median_pt": 0.4757,
+      "p90_pt": 4.14,
+      "max_pt": 16.47
+    },
+    "adverse_drift_1000_nonmacro_days": {
+      "n": 230,
+      "mean_pt": 0.2722,
+      "median_pt": 0.2323,
+      "p90_pt": 2.045,
+      "max_pt": 9.12
+    },
+    "adverse_drift_1005_1105": {
+      "n": 705,
+      "mean_pt": 0.0841,
+      "median_pt": 0.0942,
+      "p90_pt": 1.004,
+      "max_pt": 10.24
+    },
+    "net_pt_1000_base": 2.325,
+    "net_pt_1000_realistic": 2.575,
+    "net_pt_1000_macro_realistic": 5.676,
+    "net_pt_1000_nonmacro_realistic": 1.361
+  },
+  "gates_evaluation": {
+    "overall_passes_not_fill_artefact": true,
+    "slot_1000_toxic_flag": false
+  }
+}
