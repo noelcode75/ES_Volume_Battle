@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+# derived caches (rebuild in ~1 min with vpb/extract.py, es_trade.py, spy.py, tune.py)
+*.pkl
+*.parquet
