@@ -193,3 +193,31 @@ Disclosed: the development sample has been seen through A5's 5 cells (all negati
   grid; top cells by full-development score with their neighbours.
 - Code `vpb/a6_funnel.py` (`build`, `develop`, `holdout`); the holdout step refuses unless `results_a6_dev.json` exists
   with all of Gates A-C passed, and refuses to run twice.
+
+## Amendment A7 (2026-12-03, before any run): risk-management funnel (owner: "you did not have proper risk management")
+Same data, sessions, causal battle features, cost, walk-forward, objective, Gates A-D and sealed 2026 hold-out as A6;
+the grid gains the risk-management dimensions A6 lacked. Disclosed: A6's report-only volatility split (high tercile
+positive) motivated the regime gate; A7 tests it inside the full procedure, judged by the same gates.
+- **Signal cells (as A6, 2,592):** k {2.5,3,4,5,6,8} x W {15,30,60} x R {4,8,12} x width {0.5,1,2} x direction {follow/fade
+  momentum, follow/fade aggressor} x time of day {all, 10:00-11:55, 12:00-13:25, 13:30-14:50}; first signal of the day,
+  1 ES (fixed bounds).
+- **Exit size (18):** fixed stop {4,6,8} pts OR volatility-scaled stop {0.08, 0.12, 0.18} x ATR20 (mean RTH 09:30-14:59
+  range of the previous 20 sessions, rounded to 0.25, min 1 pt), each x target {1,2,3} x stop.
+- **Management (3):** none; breakeven (once a bar reaches +1 stop-distance, the stop moves to entry from the NEXT bar);
+  trailing (stop = best high/low of the previous bars minus/plus the stop distance, never loosened, from the next bar).
+  Conservative intrabar rule kept: a bar touching stop and target counts as stop.
+- **Regime gate (3):** trade all days / only mid+high / only high trailing-volatility days. Label = tercile of ATR20
+  against the previous 252 sessions' ATR20 (causal; < 60 prior sessions -> "mid").
+- **Cells:** 2,592 x 18 x 3 x 3 = 419,904. **Benchmark (no volume information):** momentum follow/fade x W 3 x time of day
+  4 x the same 18 x 3 x 3 = 3,888 cells.
+- **Hard constraints:** trades >= 0.3 x ELIGIBLE days of the regime gate (gated-out days still count as zero days in the
+  daily t, so trading less is not rewarded); realized R:R >= 1.15; worst day >= -$2,000.
+- **Smoothing:** ordered axes k, W, R, width, stop size, target multiple; direction, time of day, exit family (fixed / vol),
+  management and regime are categorical.
+- **Random-entry control:** the permutation null (1,000 runs of the whole procedure with each day's direction flipped at
+  random, the same RM grid and exits) IS the "risk management on random entries" control; its OOS $/yr distribution is
+  reported. Gate A requires z >= 3.0 against it.
+- **Gates A-C as A6** (A: perm z >= 3, p <= 0.05, PBO <= 0.5, deflated-Sharpe p <= 0.05 with the measured bar over all
+  feasible cells, folds positive >= 70%, worst day >= -$2,000, R:R >= 1.15; B: drawdown no deeper than the benchmark
+  procedure's; C: P(battle > benchmark) >= 0.90 and >= max(10% |bench daily mean|, $2/day)). **Gate D (2026) only if A-C
+  pass.** Code `vpb/a7_funnel.py`; runs off the trading CPUs and must finish before 08:00 ET.
