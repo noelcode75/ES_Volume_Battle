@@ -1,6 +1,6 @@
 # ES_Volume_Battle — project reference
 
-Start with `README.md`, then `research_out/gemini_second_opinion_20261203/{RULES.md,VERDICT.md,RESPONSE_TO_REVIEW.md,AMENDMENTS_AND_TRIAL_PROTOCOL.md}` and `research_out/claude_review_20261203/{REVIEW_OF_G6B.md,REVIEW_OF_RESPONSE.md}` (active G6B strategy & peer review), and `research_out/volprofile_battle_20261202/{RULES.md,VERDICT.md}` (retired VPB study).
+Start with `README.md`, then `research_out/gemini_second_opinion_20261203/{RULES.md,VERDICT.md,RESPONSE_TO_REVIEW.md,AMENDMENTS_AND_TRIAL_PROTOCOL.md}` and `research_out/claude_review_20261203/{REVIEW_OF_G6B.md,REVIEW_OF_RESPONSE.md}` (active G6B strategy & peer review), `research_out/open_spike_5m_20261203/{RULES.md,VERDICT.md}` (closed 9:30 opening-spike study), and `research_out/volprofile_battle_20261202/{RULES.md,VERDICT.md}` (retired VPB study).
 
 ## Standing rules (inherited from the owner's other repos)
 - **Rules before results.** Every new test gets a dated rules section (or amendment) locked before the run. Post-hoc checks decide nothing.
@@ -22,6 +22,7 @@ Claude's VPB/ONC work found nothing. Carbon found G6B by sweeping canonical fami
 - **Look-ahead in level grids (`VPB`):** never size a grid with the full session's low/high; always test causal incremental state against bar-truncation checks.
 - **1-minute tick-rule smearing (`VPB D1`):** close-to-close bar signing smeared across `[low, high]` gets net aggressor sign backwards `54.5%` of the time at flagged battle levels vs CME `ES_trades`.
 - **SPXW archive strike coverage:** `rr25/bf25/n_two_sided` in `tickfeat/v1/chain_surface` leak the day's range; `straddle` and `atm_iv` at `09:35 ET` are strictly causal.
+- **`09:30:00 ET` opening-bell microstructure (`open_spike`):** SPY's `09:30` open already arbitrages ES's `09:29` move (`corr = 0.990`); SPXW 0DTE ATM options are `0%` two-sided at `09:30:00` and take `3–5s` to open with `$35–$40` median spreads; tight `0.25x` scalp targets create `66–77%` win-rate illusions (`R:R ≈ 0.27–0.32`) that lose net of friction.
 
 ## Active Paper Bot — G6B 0DTE Straddle Breakout (promoted 2026-12-03)
 - Authorised by the owner for **PAPER only, 1 ES** (`port 7497`, `DUP849242`). Bigger size, another symbol or live trading needs a new owner instruction. Never remove the paper-port / paper-account guards.
