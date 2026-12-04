@@ -98,7 +98,7 @@ def write_ledger(row: dict, path: Path | None = None):
     tmp.replace(path)
 
 
-def check_trial_drawdown(path: Path | None = None, max_dd: float = 8000.0) -> tuple[bool, float]:
+def check_trial_drawdown(path: Path | None = None, max_dd: float = 15000.0) -> tuple[bool, float]:
     """Return (breached, current_drawdown_usd) from cumulative paper P&L in ledger.csv."""
     path = path or DIR / "ledger.csv"
     if not path.exists():
@@ -348,7 +348,7 @@ async def backfill(ib, con, tb: TickBars, from_sec: int, to_sec: int, j: Journal
     return n_added
 
 
-async def close_stale(ib, saved: dict, j: Journal):
+async def close_stale(ib, saved: dict, j: Journal) -> bool:
     from ib_async import Future, MarketOrder
     from bot.broker import REF
     old = Future(conId=int(saved["conId"])); await ib.qualifyContractsAsync(old)
@@ -356,9 +356,9 @@ async def close_stale(ib, saved: dict, j: Journal):
     want = int(saved["position"])
     j.log("stale_position", saved=saved, ib_position=ibpos)
     if ibpos == 0 or np.sign(ibpos) != np.sign(want):
-        j.log("stale_position_gone", why="IBKR shows no matching position"); return
+        j.log("stale_position_gone", why="IBKR shows no matching position"); return True
     q = min(abs(ibpos), abs(want))
-    tr = ib.placeOrder(old, MarketOrder("SELL" if want > 0 else "BUY", q, tif="DAY", orderRef=REF))
+    tr = ib.placeOrder(old, MarketOrder("SELL" if want > 0 else "BUY", q, tif="DAY", orderRef=f"{REF}_STALE"))
     for _ in range(80):
         if tr.orderStatus.status in ("Filled", "Cancelled", "ApiCancelled", "Inactive"):
             break
@@ -366,6 +366,42 @@ async def close_stale(ib, saved: dict, j: Journal):
     j.log("fill", kind="stale_close", filled=tr.orderStatus.filled, avg=tr.orderStatus.avgFillPrice, status=tr.orderStatus.status)
     if tr.orderStatus.status != "Filled":
         j.log("manual_action", why=f"stale ES position {want} on {saved.get('localSymbol')} not closed")
+        return False
+    return True
+
+
+async def setup_broker_and_check_dd(a, ib, con, today: str, j: Journal):
+    """Verify paper account, close any stale prior-day ES position, adopt any same-day position,
+    and then enforce the cumulative forward-trial drawdown kill switch (Amendments B2 & B3)."""
+    from bot.broker import Broker
+    broker = Broker(ib, con, j, DIR / "position.json", today, qty=a.qty, funds_floor=a.funds_floor)
+    try:
+        await broker.verify_account()
+    except Exception as e:  # noqa: BLE001
+        j.log("fatal", why=f"broker: {e!r}"); ib.disconnect(); return None, 7
+    saved = broker.load_saved()
+    if saved.get("position") and saved.get("date") != today:
+        if await close_stale(ib, saved, j):
+            tmp = (DIR / "position.json").with_suffix(".tmp")
+            tmp.write_text(json.dumps({**saved, "date": today, "position": 0, "exit_reason": "stale_close"}))
+            tmp.replace(DIR / "position.json")
+    pos = broker.position()
+    if pos:
+        broker.entry_px = saved.get("entry_px")
+        broker.stop_px = saved.get("stop_px")
+        broker.stop_pts = saved.get("stop_pts")
+        broker.oca = saved.get("oca")
+        j.log("adopted", position=pos, entry_px=broker.entry_px, stop_px=broker.stop_px, broker_position=broker.broker_position())
+    breached, cur_dd = check_trial_drawdown(DIR / "ledger.csv", a.max_trial_dd)
+    if breached:
+        msg = f"Forward trial cumulative drawdown {cur_dd:,.0f} <= -{a.max_trial_dd:,.0f}: halting paper orders"
+        broker.halted = "trial_dd_halt"
+        if pos:
+            await broker.flatten("trial_dd_halt")
+        else:
+            await broker.cancel_mine("trial_dd_halt")
+        log.error(msg); j.log("fatal", why=msg); ib.disconnect(); return None, 7
+    return broker, 0
 
 
 class Session:
@@ -517,26 +553,9 @@ async def amain(a) -> int:
 
     broker = None
     if a.orders:
-        breached, cur_dd = check_trial_drawdown(DIR / "ledger.csv", a.max_trial_dd)
-        if breached:
-            msg = f"Forward trial cumulative drawdown {cur_dd:,.0f} <= -{a.max_trial_dd:,.0f}: halting paper orders"
-            log.error(msg); j.log("fatal", why=msg); ib.disconnect(); return 7
-        from bot.broker import Broker
-        broker = Broker(ib, con, j, DIR / "position.json", today, qty=a.qty, funds_floor=a.funds_floor)
-        try:
-            await broker.verify_account()
-        except Exception as e:  # noqa: BLE001
-            j.log("fatal", why=f"broker: {e!r}"); ib.disconnect(); return 7
-        saved = broker.load_saved()
-        if saved.get("position") and saved.get("date") != today:
-            await close_stale(ib, saved, j)
-        pos = broker.position()
-        if pos:
-            broker.entry_px = saved.get("entry_px")
-            broker.stop_px = saved.get("stop_px")
-            broker.stop_pts = saved.get("stop_pts")
-            broker.oca = saved.get("oca")
-            j.log("adopted", position=pos, entry_px=broker.entry_px, stop_px=broker.stop_px, broker_position=broker.broker_position())
+        broker, err_code = await setup_broker_and_check_dd(a, ib, con, today, j)
+        if err_code:
+            return err_code
 
     ses = Session(today, j, broker, atr20=atr20)
     end_sec = R.END_SEC
@@ -793,7 +812,7 @@ def main():
     p.add_argument("--orders", action="store_true", help=f"send PAPER orders (also needs {ORDERS_ENV}=yes)")
     p.add_argument("--qty", type=int, default=1, help="ES contracts")
     p.add_argument("--max-loss", type=float, default=2000.0, help="mark-to-market loss that flattens and halts")
-    p.add_argument("--max-trial-dd", type=float, default=8000.0, help="cumulative forward paper drawdown that halts the trial")
+    p.add_argument("--max-trial-dd", type=float, default=15000.0, help="cumulative forward paper drawdown that halts the trial")
     p.add_argument("--funds-floor", type=float, default=100_000.0, help="AvailableFunds that must remain for other bots")
     p.add_argument("--selftest", action="store_true", help="paper round trip to check OCA time exit (outside window)")
     p.add_argument("--test-start", help="SHADOW dry run: treat this ET clock time (HH:MM[:SS]) as 09:30; output in live_out/test/")

@@ -167,8 +167,52 @@ def test_trial_drawdown_kill_switch(tmp_path, monkeypatch):
     monkeypatch.setattr(RUN, "DIR", tmp_path)
     for dt, pnl in [("2026-12-03", 1000), ("2026-12-04", -4500), ("2026-12-07", -3600)]:
         RUN.write_ledger(dict(date=dt, orders=True, real_net_usd=pnl, exit_code=0))
-    breached, dd = RUN.check_trial_drawdown(tmp_path / "ledger.csv", 8000.0)
-    assert breached and dd == -8100.0
+    breached_default, dd = RUN.check_trial_drawdown(tmp_path / "ledger.csv")
+    assert not breached_default and dd == -8100.0  # default max_dd is 15000.0 (Amendment B3)
+    RUN.write_ledger(dict(date="2026-12-08", orders=True, real_net_usd=-7000, exit_code=0))
+    breached_15k, dd2 = RUN.check_trial_drawdown(tmp_path / "ledger.csv")
+    assert breached_15k and dd2 == -15100.0
+
+
+def test_trial_dd_halt_runs_after_stale_close_and_flatten(tmp_path, monkeypatch):
+    import asyncio
+    import json
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(RUN, "DIR", tmp_path)
+    for dt, pnl in [("2026-12-03", -8000), ("2026-12-04", -7500)]:
+        RUN.write_ledger(dict(date=dt, orders=True, real_net_usd=pnl, exit_code=0))
+    (tmp_path / "position.json").write_text(json.dumps({"date": "2026-12-04", "conId": 999, "localSymbol": "ESZ6", "position": 1}))
+
+    events = []
+
+    async def fake_close_stale(ib, saved, j):
+        events.append(("close_stale", saved["date"], saved["position"]))
+        return True
+
+    monkeypatch.setattr(RUN, "close_stale", fake_close_stale)
+
+    class FakeIB:
+        def managedAccounts(self):
+            events.append("verify_account")
+            return ["DUP849242"]
+
+        def fills(self):
+            return []
+
+        def openTrades(self):
+            return []
+
+        def disconnect(self):
+            events.append("disconnect")
+
+    a = SimpleNamespace(qty=1, funds_floor=100_000.0, max_trial_dd=15000.0)
+    con = SimpleNamespace(conId=999, localSymbol="ESZ6")
+    j = RUN.Journal("2026-12-07", tmp_path)
+    broker, code = asyncio.run(RUN.setup_broker_and_check_dd(a, FakeIB(), con, "2026-12-07", j))
+    assert broker is None and code == 7
+    assert events == ["verify_account", ("close_stale", "2026-12-04", 1), "disconnect"]
+    assert json.loads((tmp_path / "position.json").read_text())["position"] == 0
 
 
 def test_ledger_merge_keeps_reconcile_columns(tmp_path, monkeypatch):
