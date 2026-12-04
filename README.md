@@ -42,10 +42,10 @@ Motivating hypothesis (formally marked **UNRESOLVED** after peer review—see di
 ## Live Paper Architecture & Operations
 - `bot/run.py`: Live runner (`--orders` with `ESVB_ALLOW_PAPER_ORDERS=yes`). Paper port `7497` only, `clientId 61`, `orderRef ESVB`, `$100k` AvailableFunds floor, `$2,000` mark-to-market daily loss flatten-and-halt, `KILL` file emergency flatten, `Error 101 / 10197` immediate yield to priority bots.
   - Shadow dry run any time: `.venv/bin/python -m bot.run --test-start HH:MM --test-minutes 60` (`live_out/test/`).
-- `bot/reconcile.py`: Runs at `15:30, 16:30, 17:30 ET` (`esvb-reconcile.timer`), pulls today's Databento `ES.v.0` 1-minute bars (`<$0.01`, `data/ES_1m_forward/`), replays `bot.rule.run_day_1m`, and populates `db_*` columns in `live_out/ledger.csv`.
+- `bot/reconcile.py`: Runs at `16:22, 16:27 ET` + `07:40 ET` catch-up (`esvb-reconcile.timer`), pulls the day's IBKR historical 1-minute `TRADES` bars for the traded contract (read-only, paper gateway, `clientId 63`, no paid data; Amendment B4; cache `data/ES_1m_ibkr_forward/`), replays `bot.rule.run_day_1m`, and populates `db_*` columns in `live_out/ledger.csv`.
 - `bot/backtest.py`: Rebuilds `live_out/backtest.json` across all 1,609 library sessions + 14 unseen Nov–Dec 2026 sessions.
 - `bot/dash.py` + `dash/index.html`: Dashboard at **http://100.95.31.37:8804** (Tailscale + localhost only; Today chart with live Developing VWAP & breakout bands, Forward Record, Backtest, System).
-- `ops/`: Installed in `/etc/systemd/system/`: `esvb-bot.timer` (weekdays `09:20 ET`, re-checked every 10 min to `14:40 ET`), `esvb-reconcile.timer` (`15:30, 16:30, 17:30 ET`), `esvb-dashboard.service`.
+- `ops/`: Installed in `/etc/systemd/system/`: `esvb-bot.timer` (weekdays `09:20 ET`, re-checked every 10 min to `14:40 ET`), `esvb-reconcile.timer` (`16:22, 16:27 ET`, catch-up `07:40 ET`), `esvb-dashboard.service`.
 - Tests: `.venv/bin/python -m pytest -q tests` (verifies tick-by-tick live state machine == offline `run_day_1m` across 20 library sessions).
 
 ---

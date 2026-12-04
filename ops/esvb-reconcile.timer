@@ -1,10 +1,10 @@
 [Unit]
-Description=ES G6B bot Databento reconciliation, weekdays 15:30 ET with retries 16:30 and 17:30
+Description=ES G6B bot IBKR-bar reconciliation, weekdays 16:22 and 16:27 ET (between Vertical_3Bag day end and MDMT recorder), catch-up 07:40 ET
 
 [Timer]
-OnCalendar=Mon..Fri 15:30 America/New_York
-OnCalendar=Mon..Fri 16:30 America/New_York
-OnCalendar=Mon..Fri 17:30 America/New_York
+OnCalendar=Mon..Fri 16:22 America/New_York
+OnCalendar=Mon..Fri 16:27 America/New_York
+OnCalendar=Mon..Fri 07:40 America/New_York
 Persistent=true
 
 [Install]

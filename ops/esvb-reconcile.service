@@ -1,5 +1,5 @@
 [Unit]
-Description=ES G6B bot: pull today's Databento ES 1m bars (<$0.01) and replay G6B rule on them (report only, no broker)
+Description=ES G6B bot: pull today's IBKR historical ES 1m bars (read-only, paper gateway, clientId 63) and replay G6B rule on them (report only, no orders)
 
 [Service]
 Type=oneshot
