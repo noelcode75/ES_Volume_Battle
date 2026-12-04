@@ -1,0 +1,687 @@
+{
+ "rules_sha256": "45a223f8ee27569c1c08716f8e0e7f503fec85e0dc892511709c670fbc62b81f",
+ "k_star": 0.3,
+ "calib_n": 468,
+ "calib_median_ratio": 0.5384,
+ "P1": {
+  "S0": {
+   "label": "S0",
+   "start": "2020-06-01",
+   "end": "2026-11-10",
+   "sessions": 1609,
+   "net": 83242,
+   "per_year": 13037,
+   "max_dd": -14342,
+   "worst_day": -1618,
+   "best_day": 7508,
+   "trades": 1269,
+   "trades_per_year": 198.7,
+   "win_rate": 38.6,
+   "avg_win": 1058,
+   "avg_loss": -558,
+   "profit_factor": 1.19,
+   "avg_trade": 65.6,
+   "avg_pt": 1.312,
+   "t_stat": 2.24,
+   "sharpe": 0.89,
+   "long_net": 62255,
+   "short_net": 20988,
+   "years_positive": "7/7"
+  },
+  "A1": {
+   "label": "A1",
+   "start": "2020-06-01",
+   "end": "2026-11-10",
+   "sessions": 1609,
+   "net": 77958,
+   "per_year": 12210,
+   "max_dd": -24235,
+   "worst_day": -1618,
+   "best_day": 8220,
+   "trades": 1266,
+   "trades_per_year": 198.3,
+   "win_rate": 38.2,
+   "avg_win": 1079,
+   "avg_loss": -568,
+   "profit_factor": 1.18,
+   "avg_trade": 61.6,
+   "avg_pt": 1.232,
+   "t_stat": 2.02,
+   "sharpe": 0.8,
+   "long_net": 50905,
+   "short_net": 27052,
+   "years_positive": "5/7"
+  },
+  "A2": {
+   "label": "A2",
+   "start": "2020-06-01",
+   "end": "2026-11-10",
+   "sessions": 1609,
+   "net": 52540,
+   "per_year": 8229,
+   "max_dd": -26708,
+   "worst_day": -1618,
+   "best_day": 8220,
+   "trades": 1382,
+   "trades_per_year": 216.4,
+   "win_rate": 36.0,
+   "avg_win": 1086,
+   "avg_loss": -550,
+   "profit_factor": 1.11,
+   "avg_trade": 38.0,
+   "avg_pt": 0.76,
+   "t_stat": 1.34,
+   "sharpe": 0.53,
+   "long_net": 42045,
+   "short_net": 10495,
+   "years_positive": "5/7"
+  }
+ },
+ "P1b": {
+  "S0": {
+   "label": "S0",
+   "start": "2023-01-03",
+   "end": "2026-11-10",
+   "sessions": 960,
+   "net": 56615,
+   "per_year": 14861,
+   "max_dd": -14342,
+   "worst_day": -1618,
+   "best_day": 7308,
+   "trades": 867,
+   "trades_per_year": 227.6,
+   "win_rate": 38.3,
+   "avg_win": 1078,
+   "avg_loss": -563,
+   "profit_factor": 1.19,
+   "avg_trade": 65.3,
+   "avg_pt": 1.306,
+   "t_stat": 1.82,
+   "sharpe": 0.93,
+   "long_net": 47410,
+   "short_net": 9205,
+   "years_positive": "4/4"
+  },
+  "A1": {
+   "label": "A1",
+   "start": "2023-01-03",
+   "end": "2026-11-10",
+   "sessions": 960,
+   "net": 53542,
+   "per_year": 14055,
+   "max_dd": -20728,
+   "worst_day": -1618,
+   "best_day": 8220,
+   "trades": 759,
+   "trades_per_year": 199.2,
+   "win_rate": 38.7,
+   "avg_win": 1094,
+   "avg_loss": -577,
+   "profit_factor": 1.2,
+   "avg_trade": 70.5,
+   "avg_pt": 1.411,
+   "t_stat": 1.75,
+   "sharpe": 0.9,
+   "long_net": 38650,
+   "short_net": 14892,
+   "years_positive": "3/4"
+  },
+  "A2": {
+   "label": "A2",
+   "start": "2023-01-03",
+   "end": "2026-11-10",
+   "sessions": 960,
+   "net": 35688,
+   "per_year": 9368,
+   "max_dd": -21370,
+   "worst_day": -1618,
+   "best_day": 8220,
+   "trades": 830,
+   "trades_per_year": 217.9,
+   "win_rate": 36.6,
+   "avg_win": 1099,
+   "avg_loss": -568,
+   "profit_factor": 1.12,
+   "avg_trade": 43.0,
+   "avg_pt": 0.86,
+   "t_stat": 1.15,
+   "sharpe": 0.59,
+   "long_net": 33098,
+   "short_net": 2590,
+   "years_positive": "3/4"
+  }
+ },
+ "P2": {
+  "S0": {
+   "label": "S0",
+   "start": "2026-11-12",
+   "end": "2026-12-02",
+   "sessions": 13,
+   "net": 9378,
+   "per_year": 181779,
+   "max_dd": -6038,
+   "worst_day": -1618,
+   "best_day": 8032,
+   "trades": 12,
+   "trades_per_year": 232.6,
+   "win_rate": 41.7,
+   "avg_win": 3398,
+   "avg_loss": -1087,
+   "profit_factor": 2.23,
+   "avg_trade": 781.5,
+   "avg_pt": 15.629,
+   "t_stat": 0.84,
+   "sharpe": 3.7,
+   "long_net": -3750,
+   "short_net": 13128,
+   "years_positive": "1/1"
+  },
+  "A1": {
+   "label": "A1",
+   "start": "2026-11-12",
+   "end": "2026-12-02",
+   "sessions": 13,
+   "net": 11325,
+   "per_year": 219531,
+   "max_dd": -4852,
+   "worst_day": -1618,
+   "best_day": 8032,
+   "trades": 10,
+   "trades_per_year": 193.8,
+   "win_rate": 50.0,
+   "avg_win": 3550,
+   "avg_loss": -1285,
+   "profit_factor": 2.76,
+   "avg_trade": 1132.5,
+   "avg_pt": 22.65,
+   "t_stat": 0.99,
+   "sharpe": 4.34,
+   "long_net": -948,
+   "short_net": 12272,
+   "years_positive": "1/1"
+  },
+  "A2": {
+   "label": "A2",
+   "start": "2026-11-12",
+   "end": "2026-12-02",
+   "sessions": 13,
+   "net": 2412,
+   "per_year": 46765,
+   "max_dd": -6345,
+   "worst_day": -1618,
+   "best_day": 8032,
+   "trades": 10,
+   "trades_per_year": 193.8,
+   "win_rate": 40.0,
+   "avg_win": 2582,
+   "avg_loss": -1320,
+   "profit_factor": 1.3,
+   "avg_trade": 241.2,
+   "avg_pt": 4.825,
+   "t_stat": 0.26,
+   "sharpe": 1.15,
+   "long_net": -2515,
+   "short_net": 4928,
+   "years_positive": "1/1"
+  }
+ },
+ "P3": {
+  "A1": {
+   "label": "A1",
+   "start": "2010-07-06",
+   "end": "2020-05-29",
+   "sessions": 2465,
+   "net": -28458,
+   "per_year": -2909,
+   "max_dd": -31622,
+   "worst_day": -1618,
+   "best_day": 4420,
+   "trades": 1934,
+   "trades_per_year": 197.7,
+   "win_rate": 33.3,
+   "avg_win": 375,
+   "avg_loss": -209,
+   "profit_factor": 0.89,
+   "avg_trade": -14.7,
+   "avg_pt": -0.294,
+   "t_stat": -1.65,
+   "sharpe": -0.53,
+   "long_net": -2832,
+   "short_net": -25625,
+   "years_positive": "2/11"
+  },
+  "A2": {
+   "label": "A2",
+   "start": "2010-07-06",
+   "end": "2020-05-29",
+   "sessions": 2465,
+   "net": -44378,
+   "per_year": -4537,
+   "max_dd": -46952,
+   "worst_day": -1618,
+   "best_day": 4420,
+   "trades": 2118,
+   "trades_per_year": 216.5,
+   "win_rate": 31.5,
+   "avg_win": 371,
+   "avg_loss": -202,
+   "profit_factor": 0.85,
+   "avg_trade": -21.0,
+   "avg_pt": -0.419,
+   "t_stat": -2.55,
+   "sharpe": -0.82,
+   "long_net": -9162,
+   "short_net": -35215,
+   "years_positive": "2/11"
+  }
+ },
+ "gates": {
+  "A1": {
+   "E1_risk": false,
+   "max_dd": -24235,
+   "dd_limit": -16493,
+   "worst_day": -1618,
+   "E2_equiv": false,
+   "diff_mean_usd_day": -3.28,
+   "diff_ci90": [
+    -28.18,
+    23.81
+   ],
+   "E3_years": false,
+   "years_positive": "5/7",
+   "PASS": false,
+   "P3_net": -28458,
+   "P3_years_negative": 9,
+   "P3_years": 11
+  },
+  "A2": {
+   "E1_risk": false,
+   "max_dd": -26708,
+   "dd_limit": -16493,
+   "worst_day": -1618,
+   "E2_equiv": false,
+   "diff_mean_usd_day": -19.08,
+   "diff_ci90": [
+    -45.05,
+    8.06
+   ],
+   "E3_years": false,
+   "years_positive": "5/7",
+   "PASS": false,
+   "P3_net": -44378,
+   "P3_years_negative": 9,
+   "P3_years": 11
+  }
+ },
+ "yearly_P1": {
+  "S0": [
+   {
+    "year": "2020",
+    "pnl": 10965,
+    "trades": 72,
+    "win": 47.2,
+    "maxDD": -3535,
+    "pt_per_atr": 4.504
+   },
+   {
+    "year": "2021",
+    "pnl": 12638,
+    "trades": 135,
+    "win": 42.2,
+    "maxDD": -4180,
+    "pt_per_atr": 8.752
+   },
+   {
+    "year": "2022",
+    "pnl": 3025,
+    "trades": 195,
+    "win": 34.4,
+    "maxDD": -12555,
+    "pt_per_atr": 0.36
+   },
+   {
+    "year": "2023",
+    "pnl": 7188,
+    "trades": 225,
+    "win": 36.4,
+    "maxDD": -9115,
+    "pt_per_atr": 2.558
+   },
+   {
+    "year": "2024",
+    "pnl": 21545,
+    "trades": 221,
+    "win": 40.3,
+    "maxDD": -5622,
+    "pt_per_atr": 10.22
+   },
+   {
+    "year": "2025",
+    "pnl": 20840,
+    "trades": 222,
+    "win": 39.6,
+    "maxDD": -14342,
+    "pt_per_atr": 9.906
+   },
+   {
+    "year": "2026",
+    "pnl": 7042,
+    "trades": 199,
+    "win": 36.7,
+    "maxDD": -11098,
+    "pt_per_atr": 2.488
+   }
+  ],
+  "A1": [
+   {
+    "year": "2020",
+    "pnl": 18198,
+    "trades": 108,
+    "win": 43.5,
+    "maxDD": -5180,
+    "pt_per_atr": 9.833
+   },
+   {
+    "year": "2021",
+    "pnl": 8795,
+    "trades": 196,
+    "win": 39.3,
+    "maxDD": -10175,
+    "pt_per_atr": 6.237
+   },
+   {
+    "year": "2022",
+    "pnl": -2578,
+    "trades": 203,
+    "win": 32.5,
+    "maxDD": -17665,
+    "pt_per_atr": -1.354
+   },
+   {
+    "year": "2023",
+    "pnl": 2908,
+    "trades": 201,
+    "win": 35.8,
+    "maxDD": -6415,
+    "pt_per_atr": 0.994
+   },
+   {
+    "year": "2024",
+    "pnl": 16230,
+    "trades": 194,
+    "win": 38.7,
+    "maxDD": -7758,
+    "pt_per_atr": 8.251
+   },
+   {
+    "year": "2025",
+    "pnl": 34735,
+    "trades": 183,
+    "win": 43.2,
+    "maxDD": -7648,
+    "pt_per_atr": 13.45
+   },
+   {
+    "year": "2026",
+    "pnl": -330,
+    "trades": 181,
+    "win": 37.6,
+    "maxDD": -20728,
+    "pt_per_atr": 0.748
+   }
+  ],
+  "A2": [
+   {
+    "year": "2020",
+    "pnl": 13925,
+    "trades": 120,
+    "win": 40.0,
+    "maxDD": -6200,
+    "pt_per_atr": 8.062
+   },
+   {
+    "year": "2021",
+    "pnl": 8145,
+    "trades": 211,
+    "win": 37.0,
+    "maxDD": -9840,
+    "pt_per_atr": 5.743
+   },
+   {
+    "year": "2022",
+    "pnl": -5218,
+    "trades": 221,
+    "win": 30.3,
+    "maxDD": -20850,
+    "pt_per_atr": -2.037
+   },
+   {
+    "year": "2023",
+    "pnl": -5160,
+    "trades": 217,
+    "win": 33.2,
+    "maxDD": -14165,
+    "pt_per_atr": -3.184
+   },
+   {
+    "year": "2024",
+    "pnl": 19232,
+    "trades": 211,
+    "win": 39.3,
+    "maxDD": -6438,
+    "pt_per_atr": 9.292
+   },
+   {
+    "year": "2025",
+    "pnl": 20530,
+    "trades": 204,
+    "win": 39.2,
+    "maxDD": -9190,
+    "pt_per_atr": 8.579
+   },
+   {
+    "year": "2026",
+    "pnl": 1085,
+    "trades": 198,
+    "win": 34.8,
+    "maxDD": -21370,
+    "pt_per_atr": 1.337
+   }
+  ]
+ },
+ "yearly_P3": {
+  "A1": [
+   {
+    "year": "2010",
+    "pnl": -1442,
+    "trades": 91,
+    "win": 29.7,
+    "maxDD": -2795,
+    "pt_per_atr": -2.791
+   },
+   {
+    "year": "2011",
+    "pnl": -2930,
+    "trades": 206,
+    "win": 35.0,
+    "maxDD": -6870,
+    "pt_per_atr": -0.7
+   },
+   {
+    "year": "2012",
+    "pnl": -1065,
+    "trades": 203,
+    "win": 36.0,
+    "maxDD": -2215,
+    "pt_per_atr": -0.872
+   },
+   {
+    "year": "2013",
+    "pnl": -5080,
+    "trades": 196,
+    "win": 30.1,
+    "maxDD": -6145,
+    "pt_per_atr": -8.057
+   },
+   {
+    "year": "2014",
+    "pnl": 362,
+    "trades": 185,
+    "win": 35.1,
+    "maxDD": -6345,
+    "pt_per_atr": 0.983
+   },
+   {
+    "year": "2015",
+    "pnl": -3878,
+    "trades": 198,
+    "win": 33.8,
+    "maxDD": -7255,
+    "pt_per_atr": -2.451
+   },
+   {
+    "year": "2016",
+    "pnl": -1020,
+    "trades": 194,
+    "win": 33.0,
+    "maxDD": -3165,
+    "pt_per_atr": 0.294
+   },
+   {
+    "year": "2017",
+    "pnl": -4835,
+    "trades": 202,
+    "win": 30.2,
+    "maxDD": -6305,
+    "pt_per_atr": -7.434
+   },
+   {
+    "year": "2018",
+    "pnl": 8070,
+    "trades": 201,
+    "win": 37.3,
+    "maxDD": -3528,
+    "pt_per_atr": 3.776
+   },
+   {
+    "year": "2019",
+    "pnl": -8030,
+    "trades": 176,
+    "win": 30.7,
+    "maxDD": -9078,
+    "pt_per_atr": -7.287
+   },
+   {
+    "year": "2020",
+    "pnl": -8610,
+    "trades": 82,
+    "win": 32.9,
+    "maxDD": -15870,
+    "pt_per_atr": 0.9
+   }
+  ],
+  "A2": [
+   {
+    "year": "2010",
+    "pnl": -3930,
+    "trades": 106,
+    "win": 27.4,
+    "maxDD": -4665,
+    "pt_per_atr": -6.563
+   },
+   {
+    "year": "2011",
+    "pnl": -1038,
+    "trades": 225,
+    "win": 33.8,
+    "maxDD": -6828,
+    "pt_per_atr": 1.846
+   },
+   {
+    "year": "2012",
+    "pnl": 135,
+    "trades": 218,
+    "win": 34.9,
+    "maxDD": -1908,
+    "pt_per_atr": 0.896
+   },
+   {
+    "year": "2013",
+    "pnl": -4312,
+    "trades": 210,
+    "win": 31.4,
+    "maxDD": -6160,
+    "pt_per_atr": -6.146
+   },
+   {
+    "year": "2014",
+    "pnl": -4310,
+    "trades": 202,
+    "win": 31.7,
+    "maxDD": -8712,
+    "pt_per_atr": -5.931
+   },
+   {
+    "year": "2015",
+    "pnl": -5840,
+    "trades": 213,
+    "win": 31.5,
+    "maxDD": -8412,
+    "pt_per_atr": -4.693
+   },
+   {
+    "year": "2016",
+    "pnl": -3708,
+    "trades": 219,
+    "win": 31.5,
+    "maxDD": -6475,
+    "pt_per_atr": -3.296
+   },
+   {
+    "year": "2017",
+    "pnl": -5618,
+    "trades": 221,
+    "win": 28.1,
+    "maxDD": -7638,
+    "pt_per_atr": -9.064
+   },
+   {
+    "year": "2018",
+    "pnl": 2840,
+    "trades": 217,
+    "win": 35.5,
+    "maxDD": -5808,
+    "pt_per_atr": 2.588
+   },
+   {
+    "year": "2019",
+    "pnl": -11092,
+    "trades": 196,
+    "win": 28.6,
+    "maxDD": -12140,
+    "pt_per_atr": -10.603
+   },
+   {
+    "year": "2020",
+    "pnl": -7505,
+    "trades": 91,
+    "win": 28.6,
+    "maxDD": -14362,
+    "pt_per_atr": 0.561
+   }
+  ]
+ },
+ "agreement": {
+  "A1": {
+   "days_either_trades": 1428,
+   "same_time_and_side": 541,
+   "pct": 37.9
+  },
+  "A2": {
+   "days_either_trades": 1453,
+   "same_time_and_side": 693,
+   "pct": 47.7
+  }
+ },
+ "verdict": "KEEP G6B"
+}
